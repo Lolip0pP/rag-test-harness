@@ -1,0 +1,236 @@
+"""Клиент OpenWebUI REST API (Bearer OPENWEBUI_API_KEY).
+
+Ключевые точки (проверено на инстансе 0.11.4):
+  POST /api/v1/files/                  — загрузка документа (индексация)
+  GET  /api/v1/files/{id}              — метаданные + полный текст (data.content)
+  DELETE /api/v1/files/{id}            — удаление документа (и его индекса)
+  POST /api/v1/retrieval/query/doc     — RAG-поиск (vector / hybrid + BM25 + reranker);
+                                         ответ: SearchResult (ids/documents/metadatas/distances)
+  POST /api/v1/chat/completions        — прокси в LiteLLM (контекст собирает раннер)
+Каждый (file × question × mode) — отдельный запрос без истории.
+"""
+import json
+import os
+import time
+from pathlib import Path
+
+import requests
+
+import config
+
+
+class OpenWebUI:
+    def __init__(self, url: str = None, api_key: str = None):
+        self.url = (url or config.OPENWEBUI_URL).rstrip("/")
+        self.key = api_key or config.OPENWEBUI_API_KEY
+        if not self.key:
+            raise RuntimeError("OPENWEBUI_API_KEY не задан в .env")
+        self.headers = {"Authorization": f"Bearer {self.key}"}
+
+    # ---------- health / models ----------
+    def health(self) -> bool:
+        try:
+            r = requests.get(f"{self.url}/health", timeout=10)
+            return r.status_code == 200
+        except requests.RequestException:
+            return False
+
+    def models(self) -> list:
+        r = requests.get(f"{self.url}/api/v1/models", headers=self.headers, timeout=15)
+        r.raise_for_status()
+        return [m.get("id") for m in r.json().get("data", [])]
+
+    # ---------- files ----------
+    def upload_file(self, path: Path, name: str = None) -> str:
+        """Загружает файл, возвращает file_id.
+
+        Эндпоинт этого инстанса (OpenWebUI 0.11.4): POST /api/v1/files/
+        """
+        path = Path(path)
+        with open(path, "rb") as f:
+            r = requests.post(
+                f"{self.url}/api/v1/files/",
+                headers=self.headers,
+                files={"file": (name or path.name, f)},
+                timeout=900,
+            )
+        r.raise_for_status()
+        return r.json()["id"]
+
+    def delete_file(self, file_id: str) -> bool:
+        try:
+            r = requests.delete(f"{self.url}/api/v1/files/{file_id}",
+                                headers=self.headers, timeout=120)
+            return r.status_code == 200
+        except requests.RequestException:
+            return False
+
+    # ---------- RAG retrieval (стек OpenWebUI: embedding + BM25 + reranker) ----------
+    def retrieval_config(self) -> dict:
+        """GET /api/v1/retrieval/config — актуальные RAG-настройки сервера."""
+        try:
+            r = requests.get(f"{self.url}/api/v1/retrieval/config",
+                             headers=self.headers, timeout=15)
+            if r.status_code == 200:
+                return r.json() or {}
+        except requests.RequestException:
+            pass
+        return {}
+
+    def get_file_meta(self, file_id: str) -> dict:
+        """GET /api/v1/files/{id} -> {status, content, data, error}.
+        content — полный извлечённый текст (data.content)."""
+        try:
+            r = requests.get(f"{self.url}/api/v1/files/{file_id}",
+                             headers=self.headers, timeout=60)
+            if r.status_code != 200:
+                return {"status": "error", "content": "", "data": {},
+                        "error": f"HTTP {r.status_code}: {r.text[:300]}"}
+            data = r.json() or {}
+            d = data.get("data") or {}
+            return {"status": "ok", "content": d.get("content") or "",
+                    "data": d}
+        except requests.RequestException as e:
+            return {"status": "error", "content": "", "data": {},
+                    "error": f"{type(e).__name__}: {e}"}
+
+    def wait_indexed(self, file_id: str, timeout_s: float = 900,
+                     poll_s: float = 3) -> dict:
+        """Ждём завершения индексации: data.status == 'completed'."""
+        t0 = time.time()
+        while time.time() - t0 < timeout_s:
+            meta = self.get_file_meta(file_id)
+            d = meta.get("data") or {}
+            st = d.get("status")
+            if st == "completed":
+                return {"status": "ok", "content": meta.get("content", ""),
+                        "wait_s": time.time() - t0}
+            if st == "error":
+                return {"status": "error",
+                        "error": d.get("error") or "indexing error",
+                        "wait_s": time.time() - t0}
+            time.sleep(poll_s)
+        return {"status": "error", "error": f"indexing timeout {timeout_s}s"}
+
+    def retrieval_query_doc(self, collection_name: str, query: str,
+                            k: int = None, hybrid: bool = False,
+                            hybrid_bm25_weight: float = None,
+                            k_reranker: int = None, r: float = None,
+                            timeout: float = 120) -> dict:
+        """POST /api/v1/retrieval/query/doc.
+
+        Ответ сервера: [ids, metadatas] — два списка (id чанков + metadata),
+        БЕЗ текста чанка. Возвращаем {status, docs: [{id, metadata}],
+        latency_ms, error}.
+        """
+        t0 = time.time()
+        payload = {"collection_name": collection_name, "query": query,
+                   "hybrid": hybrid}
+        if k is not None:
+            payload["k"] = k
+        if k_reranker is not None:
+            payload["k_reranker"] = k_reranker
+        if r is not None:
+            payload["r"] = r
+        if hybrid and hybrid_bm25_weight is not None:
+            payload["hybrid_bm25_weight"] = hybrid_bm25_weight
+        res = {"status": "error", "docs": [], "latency_ms": 0, "error": None}
+        try:
+            resp = requests.post(
+                f"{self.url}/api/v1/retrieval/query/doc",
+                headers={**self.headers, "Content-Type": "application/json"},
+                json=payload, timeout=timeout,
+            )
+            res["latency_ms"] = (time.time() - t0) * 1000
+            if resp.status_code != 200:
+                res["error"] = f"HTTP {resp.status_code}: {resp.text[:500]}"
+                return res
+            data = resp.json()
+            if os.getenv("DEBUG_RETRIEVAL"):
+                with open(os.path.join(os.getenv("DEBUG_RETRIEVAL"),
+                                       f"retr_{time.time_ns()}.json"),
+                          "w", encoding="utf-8") as f:
+                    json.dump({"payload": payload, "raw": data}, f,
+                              ensure_ascii=False)
+            docs = []
+            if isinstance(data, dict) and \
+                    any(k in data for k in ("ids", "documents", "metadatas")):
+                # vector: {ids, documents, metadatas};
+                # hybrid: {distances, documents, metadatas} (без ключа ids)
+                ids = (data.get("ids") or [[]])[0]
+                metas = (data.get("metadatas") or [[]])[0]
+                texts = (data.get("documents") or [[]])[0]
+                dists = (data.get("distances") or [[]])[0]
+                # ВАЖНО: в hybrid-ответе ids может быть пустым,
+                # а documents/metadatas заполнены — идём по длине
+                n = max(len(texts), len(metas), len(ids))
+                for idx in range(n):
+                    docs.append({
+                        "id": ids[idx] if idx < len(ids) else None,
+                        "metadata": metas[idx] if idx < len(metas) else {},
+                        "text": texts[idx] if idx < len(texts) else "",
+                        "distance": dists[idx] if idx < len(dists) else None,
+                    })
+            elif isinstance(data, list) and len(data) == 2 \
+                    and all(isinstance(x, list) for x in data):
+                # legacy: [ids, metadatas]
+                ids, metadatas = data
+                for i, m in zip(ids, metadatas):
+                    docs.append({"id": i, "metadata": m or {}, "text": "",
+                                 "distance": None})
+            elif isinstance(data, list):
+                # на будущее: список {text, metadata}
+                for d in data:
+                    if isinstance(d, dict):
+                        docs.append({"id": d.get("id"),
+                                     "metadata": d.get("metadata") or d,
+                                     "text": d.get("text") or "",
+                                     "distance": None})
+            res["docs"] = docs
+            res["status"] = "ok"
+            return res
+        except requests.RequestException as e:
+            res["latency_ms"] = (time.time() - t0) * 1000
+            res["error"] = f"{type(e).__name__}: {e}"
+            return res
+
+    # ---------- chat (прокси в LiteLLM; контекст собирает раннер) ----------
+    def ask(self, question: str, system: str = None,
+            timeout: float = None) -> dict:
+        """Один чат-запрос (один вопрос, без истории).
+        Возвращает dict: status: ok | error, answer, latency_ms,
+        tokens_in, tokens_out, http."""
+        t0 = time.time()
+        messages = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": question})
+        payload = {"model": config.LLM, "messages": messages, "stream": False}
+        res = {"status": "error", "answer": "", "latency_ms": 0,
+               "tokens_in": None, "tokens_out": None, "http": None, "raw": ""}
+        try:
+            r = requests.post(
+                f"{self.url}/api/v1/chat/completions",
+                headers={**self.headers, "Content-Type": "application/json"},
+                json=payload,
+                timeout=timeout or config.REQUEST_TIMEOUT_S,
+            )
+            res["latency_ms"] = (time.time() - t0) * 1000
+            res["http"] = r.status_code
+            if r.status_code != 200:
+                res["raw"] = r.text[:2000]
+                return res
+            data = r.json()
+            choice = (data.get("choices") or [{}])[0]
+            msg = choice.get("message") or {}
+            res["answer"] = msg.get("content") or msg.get("reasoning_content") or ""
+            usage = data.get("usage") or {}
+            res["tokens_in"] = usage.get("prompt_tokens")
+            res["tokens_out"] = usage.get("completion_tokens")
+            res["status"] = "ok"
+            res["raw"] = data
+            return res
+        except requests.RequestException as e:
+            res["latency_ms"] = (time.time() - t0) * 1000
+            res["raw"] = f"{type(e).__name__}: {e}"
+            return res

@@ -1,0 +1,26 @@
+# Секреты
+.env
+
+# Виртуальное окружение
+.venv/
+
+# Байт-код
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Артефакты прогонов (воспроизводятся: python main.py)
+results/run_*/
+results/dbg/
+results/*.log
+nohup.out
+
+# Сгенерированные тестовые документы (воспроизводятся:
+# python generation/build_all.py). Ручные файлы добавляйте через
+# `git add -f ground_truth/docs/<имя>`.
+ground_truth/docs/PDF-S*.pdf
+ground_truth/docs/XLSX-S*.xlsx
+
+# IDE
+.vscode/
+.idea/

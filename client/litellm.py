@@ -1,0 +1,58 @@
+"""Прямые вызовы LiteLLM (LLM / embedding / rerank / judge)."""
+import json
+import re
+
+import requests
+import urllib3
+
+import config
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+_HEADERS = {
+    "Content-Type": "application/json",
+    "Authorization": f"Bearer {config.BEARER}",
+}
+
+
+def litellm_available() -> bool:
+    """GET /v1/models — проверка подключения и ключа."""
+    try:
+        r = requests.get(f"{config.API_URL}/models", headers=_HEADERS,
+                         verify=config.VERIFY_SSL, timeout=15)
+        return r.status_code == 200
+    except requests.RequestException:
+        return False
+
+
+def chat(model: str, prompt: str, system: str = None,
+         temperature: float = 0.1, max_tokens: int = 1500,
+         timeout: float = 180) -> str:
+    """Один chat-запрос. Возвращает text (или бросает исключение)."""
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+    r = requests.post(
+        f"{config.API_URL}/chat/completions",
+        headers=_HEADERS,
+        json={"model": model, "messages": messages, "temperature": temperature,
+              "max_tokens": max_tokens},
+        verify=config.VERIFY_SSL, timeout=timeout,
+    )
+    r.raise_for_status()
+    msg = r.json()["choices"][0]["message"]
+    content = msg.get("content")
+    if content is None:
+        # некоторые reasoning-модели возвращают None в content
+        content = msg.get("reasoning_content") or ""
+    return content
+
+
+def chat_json(model: str, prompt: str, system: str = None) -> dict:
+    """Chat-запрос с разбором JSON из ответа (терпимо к лишнему тексту)."""
+    text = chat(model, prompt, system=system)
+    m = re.search(r"\{.*\}", text, re.DOTALL)
+    if not m:
+        raise ValueError(f"JSON не найден в ответе модели: {text[:300]}")
+    return json.loads(m.group(0))
