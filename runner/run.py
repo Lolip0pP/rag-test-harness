@@ -21,15 +21,19 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import config  # noqa: E402
 from client.litellm import rerank as rerank_chunks  # noqa: E402
 from client.openwebui import OpenWebUI  # noqa: E402
-from config import (CONTEXT_LIMIT_TOKENS, DOCS_DIR, HYBRID_WEIGHT,  # noqa: E402
-                    INDEX_DELAY_S, INDEX_TIMEOUT_S, K_RERANKER,
-                    MAX_WORKERS, MODES, QUESTIONS_DB, RELEVANCE_THRESHOLD,
-                    RESULTS_DIR, RETRY, TOP_K, VECTOR_RERANK, CHAR_PER_TOKEN)
+from client.tokenizer import estimate_tokens  # noqa: E402
+from config import (CONTEXT_LIMIT_TOKENS, DOCS_DIR, INDEX_TIMEOUT_S,  # noqa: E402
+                    MAX_WORKERS, MODES, QUESTIONS_DB, RESULTS_DIR, RETRY,
+                    VECTOR_RERANK)
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)-7s %(message)s",
@@ -38,33 +42,29 @@ log = logging.getLogger("runner")
 
 
 def doc_stats(path: Path, kind: str) -> dict:
-    """file_size_mb + n_pages_or_rows + оценка токенов документа."""
+    """file_size_mb + n_pages_or_rows.
+
+    Токены здесь НЕ оцениваются (D3): оценка по исходному файлу
+    (chars/3.5) расходилась с реальным prompt_tokens. ctx_tokens считается
+    в run() по извлечённому из OpenWebUI тексту (data.content) — там, где
+    он равен отправляемому контексту full_context.
+    """
     size_mb = path.stat().st_size / (1024 * 1024)
-    n, text_len = None, 0
+    n = None
     if kind == "pdf":
         import pypdf
         reader = pypdf.PdfReader(str(path))
         n = len(reader.pages)
-        for pg in reader.pages:
-            text_len += len(pg.extract_text() or "")
     else:
         from openpyxl import load_workbook
         wb = load_workbook(str(path), read_only=True, data_only=False)
         n = 0
         for ws in wb.worksheets:
             n = max(n, ws.max_row or 0)
-        # оценка объёма текста: первые 5000 строк каждого листа
-        for ws in wb.worksheets:
-            for i, row in enumerate(ws.iter_rows(values_only=True)):
-                if i >= 5000:
-                    break
-                text_len += sum(len(str(c)) for c in row if c is not None)
-            text_len *= max(1, (n - 5000) // 5000)
         wb.close()
     return {
         "file_size_mb": round(size_mb, 2),
         "n_pages_or_rows": n,
-        "est_tokens": int(text_len / CHAR_PER_TOKEN),
     }
 
 
@@ -87,14 +87,20 @@ def run(files: list, modes: list, workers: int = None) -> Path:
     jsonl = run_dir / "results.jsonl"
 
     ow = OpenWebUI()
+    if not config.LIMITS_FILE.exists():
+        log.warning("limits.json не найден — CONTEXT_LIMIT_TOKENS="
+                    f"{CONTEXT_LIMIT_TOKENS} дефолтный/из env; "
+                    "запустите tools/find_max_context.py (фаза 3.1)")
     (run_dir / "run_meta.json").write_text(json.dumps(
         {"ts": ts, "files": files, "modes": modes, "workers": workers,
-         "top_k": TOP_K, "k_reranker": K_RERANKER,
+         # RAG-настройки экзогенны: харнесс не передаёт их в запрос;
+         # фактическая конфигурация сервера зафиксирована ниже
+         "rag_settings": "exogenous (OpenWebUI UI; см. RUNS.md)",
          "vector_rerank": VECTOR_RERANK,
-         "relevance_threshold": RELEVANCE_THRESHOLD,
-         "hybrid_weight": HYBRID_WEIGHT,
-         "hybrid_bm25_weight": 1.0 - HYBRID_WEIGHT,
          "llm": config.LLM,
+         "llm_temperature": config.LLM_TEMPERATURE,
+         "llm_max_tokens": config.LLM_MAX_TOKENS,
+         "llm_seed": config.LLM_SEED,
          "request_timeout_s": config.REQUEST_TIMEOUT_S,
          "index_timeout_s": INDEX_TIMEOUT_S,
          "context_limit_tokens": CONTEXT_LIMIT_TOKENS,
@@ -114,13 +120,14 @@ def run(files: list, modes: list, workers: int = None) -> Path:
                      f"{rec['status']} {rec['latency_ms']:.0f} мс")
 
     def build_context(spec_id: str, q: dict, mode: str, fid: str,
-                      stats: dict, full: str, chunk_size: int) -> dict:
+                      stats: dict, full: str, chunk_size: int,
+                      k_reranker: int) -> dict:
         """Собирает контекст по режиму. Возвращает
-        {context, retrieval_ms, n_chunks, error}."""
+        {context, retrieval_ms, n_chunks, error, ...}."""
         mode_cfg = MODES[mode]
         kind = mode_cfg["retrieval"]
         if kind == "full":
-            if stats["est_tokens"] > CONTEXT_LIMIT_TOKENS:
+            if stats["ctx_tokens"] > CONTEXT_LIMIT_TOKENS:
                 return {"context": "", "retrieval_ms": 0, "n_chunks": 0,
                         "error": "out_of_context"}
             if not full:
@@ -129,43 +136,47 @@ def run(files: list, modes: list, workers: int = None) -> Path:
             return {"context": config.CONTEXT_HEADER_FULL.format(
                         context=full),
                     "retrieval_ms": 0, "n_chunks": 1, "error": None}
-        # vector / hybrid: поиск в file-{fid}, текст чанков восстанавливаем
+        # vector / hybrid: поиск в file-{fid}; все RAG-параметры применяет
+        # сервер (экзогенные настройки), запрос — только collection + query
         res = ow.retrieval_query_doc(
             collection_name=f"file-{fid}",
             query=q["question"],
-            k=TOP_K, k_reranker=K_RERANKER, r=RELEVANCE_THRESHOLD,
-            hybrid=(kind == "hybrid"),
-            hybrid_bm25_weight=mode_cfg.get("hybrid_bm25_weight"),
         )
         if res["status"] != "ok":
             return {"context": "", "retrieval_ms": res["latency_ms"],
                     "n_chunks": 0, "error": res["error"]}
-        texts, dists, rerank_score = [], [], None
+        texts, dists, positions, rerank_score = [], [], [], None
         for d in res["docs"]:
             if d.get("distance") is not None:
                 dists.append(d["distance"])
+            m = d.get("metadata") or {}
+            si = m.get("start_index")
+            if si is not None:
+                positions.append(int(si))
             t = (d.get("text") or "").strip()
-            if not t:
-                m = d.get("metadata") or {}
-                si = m.get("start_index")
-                if si is not None and full:
-                    si = int(si)
-                    t = full[si:si + chunk_size].strip()
+            if not t and si is not None and full:
+                si = int(si)
+                t = full[si:si + chunk_size].strip()
             if t:
                 texts.append(t)
-        # Выравнивание контекста: серверная ветка vector игнорирует k_reranker
-        # и отдаёт k чанков, а hybrid — K_RERANKER. Прогоняем vector через тот
-        # же реранкер (RERANK_MODEL), чтобы в контекст шло K_RERANKER чанков.
-        if kind == "vector" and VECTOR_RERANK and len(texts) > K_RERANKER:
+        # Выравнивание контекста: серверная ветка vector игнорирует
+        # k_reranker и отдаёт k чанков, а hybrid — TOP_K_RERANKER. Прогоняем
+        # vector через тот же реранкер (RERANK_MODEL), чтобы в контекст шло
+        # столько же чанков (значение берём из конфига сервера).
+        if kind == "vector" and VECTOR_RERANK and len(texts) > k_reranker:
             try:
-                ranked = rerank_chunks(q["question"], texts, top_n=K_RERANKER)
+                ranked = rerank_chunks(q["question"], texts,
+                                       top_n=k_reranker)
                 if ranked:
                     texts = [texts[r["index"]] for r in ranked]
+                    positions = [positions[i] for i in
+                                 (r["index"] for r in ranked)]
                     rerank_score = ranked[0].get("relevance_score")
             except Exception as e:
                 log.warning(f"{spec_id}/{q.get('question_id')}/vector: "
-                            f"rerank сбой, fallback top-{K_RERANKER}: {e}")
-                texts = texts[:K_RERANKER]
+                            f"rerank сбой, fallback top-{k_reranker}: {e}")
+                texts = texts[:k_reranker]
+                positions = positions[:k_reranker]
         return {"context": config.CONTEXT_HEADER_RAG.format(
                     context="\n\n".join(
                         f"[Фрагмент {i + 1}]\n{t}"
@@ -173,21 +184,26 @@ def run(files: list, modes: list, workers: int = None) -> Path:
                     if texts else "(поиск не вернул фрагментов)",
                 "retrieval_ms": res["latency_ms"],
                 "n_chunks": len(texts), "error": None,
+                "chunk_positions": positions,
                 "distance": min(dists) if dists else None,
                 "rerank_score": (round(rerank_score, 4)
                                   if rerank_score is not None else None)}
 
     def task(spec_id: str, q: dict, mode: str, fid: str, stats: dict,
-             full: str, chunk_size: int):
+             full: str, chunk_size: int, k_reranker: int,
+             repeat: int = 1):
         qid = q.get("question_id") or q["fact_id"]
         rec = {
             "file_id": spec_id,
             "file_type": db[spec_id]["file_type"],
             "file_size_mb": stats["file_size_mb"],
             "n_pages_or_rows": stats["n_pages_or_rows"],
+            "ctx_tokens": stats["ctx_tokens"],
+            "token_method": stats["token_method"],
             "question_id": qid,
             "q_type": q["q_type"],
             "mode": mode,
+            "repeat": repeat,
             "question": q["question"],
             "expected": q.get("expected"),
             "status": "error",
@@ -198,11 +214,13 @@ def run(files: list, modes: list, workers: int = None) -> Path:
             "tokens_in": None,
             "tokens_out": None,
             "http": None,
-            "est_tokens": stats["est_tokens"],
+            "finish_reason": None,
         }
-        ctx = build_context(spec_id, q, mode, fid, stats, full, chunk_size)
+        ctx = build_context(spec_id, q, mode, fid, stats, full, chunk_size,
+                            k_reranker)
         rec["retrieval_ms"] = round(ctx["retrieval_ms"], 1)
         rec["n_chunks"] = ctx["n_chunks"]
+        rec["chunk_positions"] = ctx.get("chunk_positions")
         rec["retrieval_distance"] = (
             round(ctx["distance"], 4)
             if ctx.get("distance") is not None else None)
@@ -212,7 +230,8 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         if ctx["error"] == "out_of_context":
             rec["status"] = "out_of_context"
             log.warning(f"{spec_id}/{qid}: out_of_context "
-                        f"(est {stats['est_tokens']} > {CONTEXT_LIMIT_TOKENS})")
+                        f"(ctx_tokens {stats['ctx_tokens']} "
+                        f"> {CONTEXT_LIMIT_TOKENS})")
             save(rec)
             return rec
         if ctx["error"]:
@@ -232,8 +251,11 @@ def run(files: list, modes: list, workers: int = None) -> Path:
             "answer": res.get("answer", ""),
             "latency_ms": round(res["latency_ms"] + ctx["retrieval_ms"], 1),
             "tokens_in": res.get("tokens_in"),
+            "prompt_tokens": res.get("tokens_in"),
             "tokens_out": res.get("tokens_out"),
             "http": res.get("http"),
+            "finish_reason": res.get("finish_reason"),
+            "reasoning_snippet": res.get("reasoning_snippet"),
         })
         if res["status"] != "ok":
             rec["status"] = "error"
@@ -244,7 +266,10 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         return rec
 
     owcfg = ow.retrieval_config()
+    # Читаем (не передаём!) значения сервера: для реконструкции текста чанков
+    # и для выравнивания vector-режима через клиентский реранк
     chunk_size = int(owcfg.get("CHUNK_SIZE") or 1000)
+    k_reranker = int(owcfg.get("TOP_K_RERANKER") or 3)
 
     for spec_id in files:
         entry = db[spec_id]
@@ -256,8 +281,8 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         t0 = time.time()
         stats = doc_stats(path, entry["file_type"])
         log.info(f"  size {stats['file_size_mb']} МБ, "
-                 f"страниц/строк: {stats['n_pages_or_rows']}, "
-                 f"est_tokens: {stats['est_tokens']} ({time.time() - t0:.1f} с)")
+                 f"страниц/строк: {stats['n_pages_or_rows']} "
+                 f"({time.time() - t0:.1f} с)")
 
         fid = ow.upload_file(path, name=entry["file"])
         log.info(f"  file_id={fid} | ждём индексацию...")
@@ -270,13 +295,20 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         full_text = w.get("content", "")
         log.info(f"  индекс готов за {w['wait_s']:.1f} с, "
                  f"полный текст: {len(full_text)} симв.")
+        # Токены считаем по извлечённому тексту (D3): это и есть контекст
+        # full_context, который будет отправлен решателю
+        stats["ctx_tokens"], stats["token_method"] = estimate_tokens(full_text)
+        log.info(f"  ctx_tokens: {stats['ctx_tokens']} "
+                 f"({stats['token_method']})")
         if not full_text:
             log.warning("  data.content пуст — реконструкция текста чанков "
                         "и full_context для этого файла невозможны")
         try:
             with ThreadPoolExecutor(max_workers=workers) as ex:
                 futs = [ex.submit(task, spec_id, q, mode, fid, stats,
-                                  full_text, chunk_size)
+                                  full_text, chunk_size, k_reranker,
+                                  rep)
+                        for rep in range(1, config.REPEATS + 1)
                         for mode in modes
                         for q in entry["questions"]]
                 for fut in as_completed(futs):
@@ -292,15 +324,15 @@ def run(files: list, modes: list, workers: int = None) -> Path:
 
 
 def main():
-    from generation.specs import ALL_SPECS
     ap = argparse.ArgumentParser()
     ap.add_argument("--files", nargs="*", default=None,
-                    help="id файлов (по умолчанию все 12)")
+                    help="id файлов (по умолчанию все из questions.db.json)")
     ap.add_argument("--modes", nargs="*", default=list(MODES.keys()))
     ap.add_argument("--workers", type=int, default=None)
     args = ap.parse_args()
 
-    files = args.files or [s["id"] for s in ALL_SPECS]
+    db = load_db()
+    files = args.files or config.BENCH_FILES or list(db.keys())
     run(files, args.modes, args.workers)
 
 

@@ -157,27 +157,20 @@ class OpenWebUI:
         return {"status": "error", "error": f"indexing timeout {timeout_s}s"}
 
     def retrieval_query_doc(self, collection_name: str, query: str,
-                            k: int = None, hybrid: bool = False,
-                            hybrid_bm25_weight: float = None,
-                            k_reranker: int = None, r: float = None,
                             timeout: float = 120) -> dict:
         """POST /api/v1/retrieval/query/doc.
+
+        НАСТРОЙКИ ЭКЗОГЕННЫ: в payload идут ТОЛЬКО collection_name + query.
+        k, k_reranker, порог, вес BM25, режим vector/hybrid применяются
+        сервером из настроек OpenWebUI (снимок — в retrieval_config(),
+        харнесс его фиксирует в run_meta.json).
 
         Ответ сервера: [ids, metadatas] — два списка (id чанков + metadata),
         БЕЗ текста чанка. Возвращаем {status, docs: [{id, metadata}],
         latency_ms, error}.
         """
         t0 = time.time()
-        payload = {"collection_name": collection_name, "query": query,
-                   "hybrid": hybrid}
-        if k is not None:
-            payload["k"] = k
-        if k_reranker is not None:
-            payload["k_reranker"] = k_reranker
-        if r is not None:
-            payload["r"] = r
-        if hybrid and hybrid_bm25_weight is not None:
-            payload["hybrid_bm25_weight"] = hybrid_bm25_weight
+        payload = {"collection_name": collection_name, "query": query}
         res = {"status": "error", "docs": [], "latency_ms": 0, "error": None}
         resp, err = bounded_post(
             f"{self.url}/api/v1/retrieval/query/doc",
@@ -243,8 +236,14 @@ class OpenWebUI:
     def ask(self, question: str, system: str = None,
             timeout: float = None) -> dict:
         """Один чат-запрос (один вопрос, без истории).
+
+        Детерминированность (D5): temperature=0, max_tokens, seed; thinking
+        отключён через chat_template_kwargs (если DISABLE_THINKING).
+        Fallback на reasoning_content ЗАПРЕЩЁН: answer только из content;
+        reasoning (если пришёл) логируется отдельно как reasoning_snippet.
+
         Возвращает dict: status: ok | error, answer, latency_ms,
-        tokens_in, tokens_out, http.
+        tokens_in, tokens_out, finish_reason, http.
         Жёсткий wall-clock лимит: timeout or REQUEST_TIMEOUT_S; при
         превышении status=error, raw="hard_timeout: ...". """
         t0 = time.time()
@@ -252,9 +251,15 @@ class OpenWebUI:
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": question})
-        payload = {"model": config.LLM, "messages": messages, "stream": False}
+        payload = {"model": config.LLM, "messages": messages, "stream": False,
+                   "temperature": config.LLM_TEMPERATURE,
+                   "max_tokens": config.LLM_MAX_TOKENS,
+                   "seed": config.LLM_SEED}
+        if config.DISABLE_THINKING:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         res = {"status": "error", "answer": "", "latency_ms": 0,
-               "tokens_in": None, "tokens_out": None, "http": None, "raw": ""}
+               "tokens_in": None, "tokens_out": None, "http": None, "raw": "",
+               "finish_reason": None, "reasoning_snippet": None}
         deadline = timeout or config.REQUEST_TIMEOUT_S
         r, err = bounded_post(
             f"{self.url}/api/v1/chat/completions",
@@ -271,7 +276,20 @@ class OpenWebUI:
         data = r.json()
         choice = (data.get("choices") or [{}])[0]
         msg = choice.get("message") or {}
-        res["answer"] = msg.get("content") or msg.get("reasoning_content") or ""
+        content = msg.get("content")
+        # Вырезаем <think>…</think>, если сервер всё же прокинул thinking
+        if isinstance(content, str):
+            import re as _re
+            content = _re.sub(r"<think>.*?</think>", "", content,
+                              flags=_re.DOTALL).strip()
+        res["answer"] = content or ""
+        reasoning = msg.get("reasoning_content")
+        if reasoning:
+            res["reasoning_snippet"] = str(reasoning)[:300]
+            if not res["answer"]:
+                log.warning("content пуст, есть reasoning — ответ считаем "
+                            "пустым (fallback запрещён)")
+        res["finish_reason"] = choice.get("finish_reason")
         usage = data.get("usage") or {}
         res["tokens_in"] = usage.get("prompt_tokens")
         res["tokens_out"] = usage.get("completion_tokens")

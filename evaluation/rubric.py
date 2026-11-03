@@ -1,12 +1,33 @@
-"""3c. Рубрика: агрегация exact (3a) + judge (3b) в единый composite-скор."""
+"""3c. Рубрика: агрегация exact (3a) + judge (3b) в composite-скор
+и классификация исхода строки (фаза 0.1/0.2).
+
+Классы исхода (outcome) — ровно один на строку:
+  correct / wrong / abstain / error / timeout / out_of_context
+Основная метрика accuracy_all считает ВСЁ, что не correct, как 0.
+"""
+import re
 
 OBJECTIVE_TYPES = {"numeric", "factual"}
 W_EXACT, W_JUDGE = 0.5, 0.5
 
+CORRECT, WRONG, ABSTAIN = "correct", "wrong", "abstain"
+ERROR, TIMEOUT, OUT_OF_CONTEXT = "error", "timeout", "out_of_context"
+
+# Сигнатуры отказа в ответе (fallback, когда judge недоступен)
+_ABSTAIN_RE = re.compile(
+    r"(не\s+могу\s+(ответить|определить|установить)|"
+    r"нет\s+информации\s+(в\s+(документе|контексте|предоставленном))|"
+    r"информации\s+не\s+(достаточно|найдено|содержится)|"
+    r"в\s+(документе|контексте)\s+(нет|не\s+содержится)\s+(информации|ответа)|"
+    r"не\s+указан[оае]?\s+(в\s+)?(документ|контекст)|"
+    r"отвечать\s+не\s+возможно|данных\s+недостаточно)",
+    re.IGNORECASE)
+
 
 def judge_avg(j: dict) -> float:
-    return (j.get("accuracy", 0) + j.get("completeness", 0)
-            + j.get("no_halluc", 0)) / 3
+    """Среднее по критериям судьи; None-поля считаем 0 (фикс D1)."""
+    return ((j.get("accuracy") or 0) + (j.get("completeness") or 0)
+            + (j.get("no_halluc") or 0)) / 3
 
 
 def composite(q_type: str, exact, j: dict) -> float:
@@ -37,3 +58,49 @@ def verdict(c: float, status: str, j: dict) -> str:
     if c >= 0.4:
         return "partial"
     return "fail"
+
+
+def looks_abstain(answer: str) -> bool:
+    """Эвристика отказа: ответ явно говорит «не знаю / нет информации»."""
+    if not answer:
+        return True
+    a = re.sub(r"\s+", " ", str(answer)).strip()
+    if len(a) > 300:
+        return False  # длинный ответ — не чистый отказ
+    return bool(_ABSTAIN_RE.search(a))
+
+
+def classify(rec: dict, exact, j: dict) -> str:
+    """Исход строки (один из six). rec: status/error/answer.
+    j: результат судьи (None для не-ok)."""
+    status = rec.get("status")
+    if status == "error":
+        err = str(rec.get("error") or "")
+        return TIMEOUT if "timeout" in err.lower() else ERROR
+    if status == "out_of_context":
+        return OUT_OF_CONTEXT
+    if status != "ok":
+        return ERROR
+    answer = rec.get("answer") or ""
+    j = j or {}
+    verdict_j = str(j.get("verdict") or "").lower()
+    if verdict_j == "error":
+        verdict_j = ""
+    # 1) судья явно видит отказ
+    if verdict_j == "abstain":
+        return ABSTAIN
+    # 2) точно верный: exact или вердикт судьи
+    if exact == 1 or verdict_j in ("correct", "pass"):
+        return CORRECT
+    # 3) судья явно ошибся/частично — не correct
+    if verdict_j in ("wrong", "fail", "partial"):
+        return WRONG
+    # 4) судья недоступен — эвристика отказа
+    if looks_abstain(answer):
+        return ABSTAIN
+    return WRONG
+
+
+def is_correct(outcome: str) -> int:
+    return 1 if outcome == CORRECT else 0
+

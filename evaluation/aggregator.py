@@ -14,10 +14,12 @@ import polars as pl  # noqa: E402
 
 COLUMNS = [
     "file_id", "file_type", "file_size_mb", "n_pages_or_rows",
-    "question_id", "q_type", "mode", "answer", "expected",
+    "ctx_tokens", "token_method",
+    "question_id", "q_type", "mode", "repeat", "answer", "expected",
     "exact", "accuracy", "completeness", "no_halluc",
-    "verdict", "composite", "latency_ms", "tokens_in", "tokens_out",
-    "status",
+    "verdict", "composite", "outcome", "correct",
+    "latency_ms", "tokens_in", "tokens_out", "prompt_tokens",
+    "finish_reason", "status",
 ]
 
 
@@ -40,9 +42,12 @@ def to_frame(rows: list) -> pl.DataFrame:
             "file_type": r.get("file_type"),
             "file_size_mb": r.get("file_size_mb"),
             "n_pages_or_rows": r.get("n_pages_or_rows"),
+            "ctx_tokens": r.get("ctx_tokens"),
+            "token_method": r.get("token_method"),
             "question_id": r.get("question_id"),
             "q_type": r.get("q_type"),
             "mode": r.get("mode"),
+            "repeat": r.get("repeat", 1),
             "answer": (r.get("answer") or "")[:5000],
             "expected": r.get("expected"),
             "exact": r.get("exact"),
@@ -51,9 +56,13 @@ def to_frame(rows: list) -> pl.DataFrame:
             "no_halluc": r.get("no_halluc"),
             "verdict": r.get("verdict"),
             "composite": r.get("composite"),
+            "outcome": r.get("outcome"),
+            "correct": r.get("correct"),
             "latency_ms": r.get("latency_ms"),
             "tokens_in": r.get("tokens_in"),
             "tokens_out": r.get("tokens_out"),
+            "prompt_tokens": r.get("prompt_tokens", r.get("tokens_in")),
+            "finish_reason": r.get("finish_reason"),
             "status": r.get("status"),
         })
     return pl.DataFrame(recs, schema=COLUMNS)

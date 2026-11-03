@@ -32,7 +32,7 @@ def _make_smoke_pdf(path: Path):
     ])
 
 
-def check_openwebui(ow: OpenWebUI) -> bool:
+def check_openwebui(ow: OpenWebUI, modes: list = None) -> bool:
     print("— OpenWebUI —")
     ok_health = ow.health()
     print(f"  /health: {'OK' if ok_health else 'FAIL'}")
@@ -44,17 +44,33 @@ def check_openwebui(ow: OpenWebUI) -> bool:
     except Exception as e:
         print(f"  /api/v1/models: FAIL ({e})")
         ok_models = False
-    # фактические RAG-настройки сервера
+    # судья — другая модель, чем решатель (D9)
+    if config.JUDGE_MODEL == config.LLM:
+        print("  ⚠️ JUDGE_MODEL совпадает с LLM (self-preference) — "
+              "укажите другую модель в .env")
+    # фактические RAG-настройки сервера (экзогенные; харнесс только
+    # фиксирует их и сверяет с запрашиваемыми режимами)
     rc = ow.retrieval_config()
     if rc:
-        print(f"  RAG-конфиг: CHUNK_SIZE={rc.get('CHUNK_SIZE')}, "
+        print(f"  RAG-конфиг сервера: CHUNK_SIZE={rc.get('CHUNK_SIZE')}, "
               f"TOP_K={rc.get('TOP_K')}, TOP_K_RERANKER={rc.get('TOP_K_RERANKER')}, "
-              f"RELEVANCE_THRESHOLD={rc.get('RELEVANCE_THRESHOLD')}")
+              f"RELEVANCE_THRESHOLD={rc.get('RELEVANCE_THRESHOLD')}, "
+              f"HYBRID={rc.get('ENABLE_RAG_HYBRID_SEARCH')}, "
+              f"BM25_W={rc.get('HYBRID_BM25_WEIGHT')}")
         print(f"  reranker: engine={rc.get('RAG_RERANKING_ENGINE')}, "
               f"model={rc.get('RAG_RERANKING_MODEL')}")
         if rc.get("RAG_RERANKING_ENGINE") == "external" and not \
                 rc.get("RAG_RERANKING_MODEL"):
             print("  ⚠️ external-реранкер без модели!")
+        # консистентность режимов vs серверный hybrid-флаг
+        hybrid = rc.get("ENABLE_RAG_HYBRID_SEARCH")
+        for m in (modes or []):
+            if m == "rag_hybrid" and hybrid is False:
+                print("  ⚠️ режим rag_hybrid, но сервер "
+                      "ENABLE_RAG_HYBRID_SEARCH=off — поиск пойдёт vector!")
+            if m == "rag_vector" and hybrid is True:
+                print("  ⚠️ режим rag_vector, но сервер "
+                      "ENABLE_RAG_HYBRID_SEARCH=on — поиск пойдёт hybrid!")
     else:
         print("  RAG-конфиг: не удалось получить")
     return ok_health and ok_models
@@ -94,8 +110,7 @@ def rag_smoke_test(ow: OpenWebUI) -> bool:
         try:
             r = ow.retrieval_query_doc(
                 collection_name=f"file-{fid}",
-                query="код доступа к системе учёта",
-                k=config.TOP_K, hybrid=False)
+                query="код доступа к системе учёта")
             if r["status"] != "ok":
                 print(f"  retrieval: FAIL ({r['error']})")
                 return False
@@ -147,11 +162,11 @@ def rag_smoke_test(ow: OpenWebUI) -> bool:
             ow.delete_file(fid)
 
 
-def preflight() -> bool:
+def preflight(modes: list = None) -> bool:
     ow = OpenWebUI()
     ok = True
     try:
-        ok = check_openwebui(ow) and ok
+        ok = check_openwebui(ow, modes=modes) and ok
         ok = check_litellm() and ok
         ok = rag_smoke_test(ow) and ok
     except Exception:

@@ -11,13 +11,17 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import config  # noqa: E402
-from evaluation import aggregator  # noqa: E402
+from evaluation import aggregator, stats  # noqa: E402
 from evaluation.exact_match import exact  # noqa: E402
 from evaluation.llm_judge import judge  # noqa: E402
-from evaluation.rubric import composite, verdict  # noqa: E402
+from evaluation.rubric import classify, composite, is_correct, verdict  # noqa: E402
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)-7s %(message)s",
@@ -25,6 +29,10 @@ logging.basicConfig(level=logging.INFO,
 log = logging.getLogger("evaluate")
 
 JUDGE_WORKERS = int(__import__("os").getenv("JUDGE_WORKERS", "4"))
+
+
+def load_db() -> dict:
+    return json.loads(config.QUESTIONS_DB.read_text(encoding="utf-8"))
 
 
 def _qtype(rec: dict) -> str:
@@ -87,19 +95,23 @@ def evaluate(run_dir: Path, judge_workers: int = JUDGE_WORKERS) -> Path:
                 log.info(f"judge: {done}/{len(todo)} "
                          f"({time.time() - t0:.0f} с)")
 
-    # 3c: rubric — composite + verdict
+    # 3c: rubric — composite + verdict + исход (D1: для строк не-ok
+    # composite НЕ вызывается — пишем None и явный outcome)
     for r in rows:
         j = {"accuracy": r.get("accuracy"),
              "completeness": r.get("completeness"),
              "no_halluc": r.get("no_halluc"),
              "verdict": r.get("judge_verdict")}
-        if r.get("status") == "error":
-            r["composite"] = None
-        else:
+        if r.get("status") == "ok":
             r["composite"] = round(
                 composite(_qtype(r), r.get("exact"), j), 3)
-        r["verdict"] = verdict(r["composite"], r.get("status"), j) \
-            if r.get("composite") is not None else r.get("status")
+            r["verdict"] = verdict(r["composite"], "ok", j)
+        else:
+            r["composite"] = None
+            r["verdict"] = r.get("status")
+        # основная метрика: исход + correct (все не-correct = 0)
+        r["outcome"] = classify(r, r.get("exact"), j)
+        r["correct"] = is_correct(r["outcome"])
 
     # агрегация: единый DataFrame -> CSV + JSON
     df = aggregator.to_frame(rows)
@@ -107,17 +119,34 @@ def evaluate(run_dir: Path, judge_workers: int = JUDGE_WORKERS) -> Path:
     log.info(f"Сохранено: {csv_path}")
     log.info(f"Полный аудит: {json_path}")
 
-    # сводка по режимам
+    # сверка знаменателя: строк должно быть = файлов×вопросов×режимов×повторов
+    try:
+        import json as _json
+        meta = _json.loads((run_dir / "run_meta.json").read_text(
+            encoding="utf-8"))
+        db = load_db()
+        planned = (sum(len(db.get(f, {}).get("questions", []))
+                       for f in meta.get("files", []))
+                   * len(meta.get("modes", []))
+                   * int(config.REPEATS))
+        if df.height != planned:
+            log.warning(f"ЗНАМЕНАТЕЛЬ: строк {df.height}, "
+                        f"план {planned} (файлы×вопросы×режимы×повторы) — "
+                        f"проверьте пропуск задач/ретраи")
+        else:
+            log.info(f"Знаменатель сверен: строк {df.height} = план {planned}")
+    except (OSError, ValueError) as e:
+        log.warning(f"Сверка знаменателя не выполнена: {e}")
+
+    # сводка по режимам (основная метрика accuracy_all, все строки в
+    # знаменателе; composite — вторично)
     import polars as pl
-    summary = df.group_by("mode").agg([
-        pl.col("composite").mean().alias("composite_mean"),
-        pl.col("composite").count().alias("n_scored"),
-        pl.col("latency_ms").median().alias("latency_median_ms"),
-    ])
-    print("\n=== Сводка по режимам ===")
+    summary = stats.summary_frame(df)
+    print("\n=== Сводка по режимам (accuracy_all = доля correct, "
+          "все не-correct = 0) ===")
     print(summary)
-    by_status = df.group_by("status").agg(pl.len().alias("n"))
-    print("\n=== Статусы ===")
+    by_status = df.group_by("outcome").agg(pl.len().alias("n"))
+    print("\n=== Исходы ===")
     print(by_status)
     return csv_path
 

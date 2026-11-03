@@ -1,13 +1,23 @@
 """RAG Test Harness — полный цикл: preflight → прогон → оценка → отчёт.
 
+RAG-настройки OpenWebUI экзогенны: меняются вручную в UI между прогонами
+и в запрос не передаются. Таблица прогонов — RUNS.md.
+
 Запуск:
-  python main.py                          # BENCH_FILES по умолчанию (3 XLSX), 3 режима
-  python main.py --files PDF-S1 XLSX-S1   # только выбранные
-  python main.py --modes rag_vector       # только выбранные режимы
+  python main.py                           # все файлы, все режимы
+  python main.py --files PDF-S1 XLSX-S1    # только выбранные
+  python main.py --modes rag_hybrid        # только выбранные режимы
+  python main.py --repeats 3               # повторов на задачу
 """
 import argparse
+import json
 import sys
 from pathlib import Path
+
+# Windows: консоль cp1251 не печатает box-drawing символы таблиц polars
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -28,19 +38,25 @@ def main():
                     help="режимы (по умолчанию все три)")
     ap.add_argument("--workers", type=int, default=None,
                     help="параллельных запросов (по умолчанию MAX_WORKERS из .env)")
+    ap.add_argument("--repeats", type=int, default=None,
+                    help="повторов на (файл×вопрос×режим), по умолчанию REPEATS из .env")
     args = ap.parse_args()
+
+    if args.repeats:
+        config.REPEATS = args.repeats
+
+    db = json.loads(config.QUESTIONS_DB.read_text(encoding="utf-8"))
+    files = args.files or (config.BENCH_FILES or list(db.keys()))
+    modes = args.modes or list(config.MODES)
 
     if not args.skip_preflight:
         print("=" * 60)
         print("ПРЕФЛАЙТ")
         print("=" * 60)
-        if not preflight():
+        if not preflight(modes=modes):
             raise SystemExit("Preflight не прошёл — прогон отменён.\n"
                              "Проверьте: OpenWebUI, LiteLLM, доступ к API, "
                              "RAG-индексацию.")
-
-    files = args.files or list(config.BENCH_FILES)
-    modes = args.modes or list(config.MODES)
 
     print("=" * 60)
     print(f"ПРОГОН: {len(files)} файлов × {len(modes)} режимов")

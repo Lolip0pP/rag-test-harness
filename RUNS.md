@@ -1,0 +1,48 @@
+# Таблица прогонов (заполняет пользователь)
+
+Каждый прогон = отдельная папка `results/run_YYYYmmdd_HHMMSS`.
+Перед прогоном: `python tools/config_check.py <RUN_ID>` — покажет, какие
+поля в OpenWebUI (Admin → Settings → Documents) отличаются от требуемых.
+После смены настроек — повторить `config_check` (всё зелёное), затем запустить команду.
+Харнесс сам снимает фактический конфиг в `run_meta.json` (поле `owui_retrieval_config`).
+
+**Базовый снимок сервера (11.03.2026):** CHUNK_SIZE=2000, CHUNK_OVERLAP=200, TOP_K=20,
+TOP_K_RERANKER=6, RELEVANCE_THRESHOLD=0.0, ENABLE_RAG_HYBRID_SEARCH=on, HYBRID_BM25_WEIGHT=0.5,
+RAG_FULL_CONTEXT=off, RERANK=external Nestle/qwen-rerank-06, TEXT_SPLITTER=default.
+
+## Как работать
+1. `python tools/config_check.py G1` → список расхождений (полю / требуется / фактически).
+2. Поменяете нужные поля в UI OpenWebUI. Повторите `config_check.py G1` → OK.
+3. Запустите команду из таблицы (PowerShell). Файлы на каждый прогон загружаются заново,
+   поэтому смена CHUNK_SIZE «просто сработает» — перезаливка автоматическая.
+4. Запишите в таблицу: run_dir (видно в логе `Готово: ...`), статус, заметки.
+5. `python tools/grid_planner.py next` → следующий прогон в очереди.
+6. Кросс-рановый отчёт по сетке: `python report/grid_report.py <run_dir> <run_dir> ...`.
+
+## Прогоны
+
+| ID | Назначение | Настройки OpenWebUI, которые менять (остальные — как в базовом) | Команда | Статус | run_dir | Заметки |
+|----|-----------|--------------------------------------------------------------|---------|--------|---------|---------|
+| R0 | Смоук фазы 0: 2–3 файла, в т.ч. out_of_context. Hybrid=on (текущий) | — (текущие) | `python main.py --files PDF-S2 XLSX-S3 PDF-S6 --modes full_context rag_hybrid` | ☐ | | |
+| R0b | То же, RAG-ветка vector: Hybrid=**off** | ENABLE_RAG_HYBRID_SEARCH=off | `python main.py --files PDF-S2 XLSX-S3 PDF-S6 --modes full_context rag_vector` | ☐ | | |
+| R1 | Смоук фазы 1: пересобранный корпус (значения XLSX, шрифт) | — (текущие) | сначала `python -m generation.build_all`, `python tools/check_answerable.py`; затем `python main.py --files XLSX-S2 XLSX-S4 PDF-S3 --modes full_context rag_hybrid` | ☐ | | |
+| R2 | Смоук фазы 2: корпус v2, 2–3 точки длины | — (текущие) | `python main.py --files V2-16k V2-64k --modes full_context rag_hybrid` | ☐ | | |
+| R3 | Лимиты: бинарный поиск max-промпта (не харнесс) | — | `python tools/find_max_context.py --concurrency 1 2 4` | ☐ | | → `limits.json` |
+| G1 | Сетка: CHUNK_SIZE=1000 | CHUNK_SIZE=1000, CHUNK_OVERLAP=100 | `python main.py --modes rag_hybrid` | ☐ | | |
+| G2 | Сетка: CHUNK_SIZE=2000 (базовый) | — (текущие) | `python main.py --modes rag_hybrid` | ☐ | | |
+| G3 | Сетка: CHUNK_SIZE=4000 | CHUNK_SIZE=4000, CHUNK_OVERLAP=400 | `python main.py --modes rag_hybrid` | ☐ | | |
+| G4 | Сетка: TOP_K_RERANKER=3 | TOP_K_RERANKER=3 | `python main.py --modes rag_hybrid` | ☐ | | |
+| G5 | Сетка: TOP_K_RERANKER=6 (базовый) | — (текущие) | `python main.py --modes rag_hybrid` | ☐ | | |
+| G6 | Сетка: TOP_K_RERANKER=10 | TOP_K_RERANKER=10 | `python main.py --modes rag_hybrid` | ☐ | | |
+| G7 | Сетка: BM25=0 (чистый вектор, hybrid-пайплайн) | HYBRID_BM25_WEIGHT=0 | `python main.py --modes rag_hybrid` | ☐ | | |
+| G8 | Сетка: BM25=0.5 (базовый) | — (текущие) | `python main.py --modes rag_hybrid` | ☐ | | |
+| G9 | Сетка: RELEVANCE_THRESHOLD=калибр. (после калибровки по G1–G8) | RELEVANCE_THRESHOLD=0.10 (рабочее, уточнить) | `python main.py --modes rag_hybrid` | ☐ | | |
+| G10 | Лучшее комбо #1 (по итогам осей) | заполнить после G1–G9 | `python main.py --modes full_context rag_hybrid` | ☐ | | |
+| G11 | Лучшее комбо #2 | заполнить | `python main.py --modes full_context rag_hybrid` | ☐ | | |
+| G12 | Псевдо-full: CHUNK_SIZE=4000, TOP_K=8, TOP_K_RERANKER=8 | CHUNK_SIZE=4000, CHUNK_OVERLAP=400, TOP_K=8, TOP_K_RERANKER=8 | `python main.py --modes full_context rag_hybrid` | ☐ | | |
+| R4 | Native vs harness (фаза 3.2) | по базовому | `python main.py --modes harness_full harness_hybrid owui_native_full owui_native_rag` | ☐ | | |
+| F1 | FINAL: базовый конфиг, repeats=3, c=1 | — (текущие) | `python main.py --repeats 3 --workers 1` | ☐ | | |
+| F2 | FINAL: лучший RAG-конфиг, repeats=3, c=2 | как в G10 | `python main.py --repeats 3 --workers 2` | ☐ | | |
+| F3 | FINAL: лучший RAG-конфиг, c=4 (операционные метрики) | как в G10 | `python main.py --repeats 1 --workers 4` | ☐ | | |
+
+Статусы: ☐ не начат · ▶ идёт · ✔ готов · ✖ сбой (причина в заметках).
