@@ -302,8 +302,13 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         w = ow.wait_indexed(fid, timeout_s=INDEX_TIMEOUT_S, poll_s=3)
         if w["status"] != "ok":
             log.error(f"  индексация НЕ завершилась: {w.get('error')} "
-                      f"({w.get('wait_s', 0):.0f} с)")
-            ow.delete_file(fid)
+                      f"(статус сервера: {w.get('last_status')}, "
+                      f"прошло {w.get('wait_s', 0):.0f} с)")
+            if w.get("last_error"):
+                log.error(f"  data.error сервера: {w['last_error'][:300]}")
+            log.error(f"  Файл НЕ удалён (сохранён для диагностики): "
+                      f"file_id={fid}; удалите в UI или "
+                      f"python tools/diag_index.py --clean")
             continue
         full_text = w.get("content", "")
         log.info(f"  индекс готов за {w['wait_s']:.1f} с, "

@@ -140,21 +140,38 @@ class OpenWebUI:
 
     def wait_indexed(self, file_id: str, timeout_s: float = 900,
                      poll_s: float = 3) -> dict:
-        """Ждём завершения индексации: data.status == 'completed'."""
+        """Ждём завершения индексации: data.status == 'completed'.
+
+        Логит статус каждые 30 с (висящая индексация видна в логе),
+        при timeout возвращает wait_s + last_status/last_error
+        (доказательство: серверный статус и data.error).
+        """
+        log = logging.getLogger("openwebui")
         t0 = time.time()
+        last_st, last_err = None, None
+        polls = 0
         while time.time() - t0 < timeout_s:
             meta = self.get_file_meta(file_id)
             d = meta.get("data") or {}
-            st = d.get("status")
+            st, err = d.get("status"), d.get("error")
+            last_st, last_err = st, err
+            polls += 1
             if st == "completed":
                 return {"status": "ok", "content": meta.get("content", ""),
                         "wait_s": time.time() - t0}
-            if st == "error":
+            if st in ("error", "failed"):
                 return {"status": "error",
-                        "error": d.get("error") or "indexing error",
-                        "wait_s": time.time() - t0}
+                        "error": err or "indexing error",
+                        "wait_s": time.time() - t0,
+                        "last_status": st, "last_error": err}
+            if polls % 10 == 1:
+                log.info(f"  индексация {file_id[:8]}: status={st}, "
+                         f"прошло {time.time() - t0:.0f} с")
             time.sleep(poll_s)
-        return {"status": "error", "error": f"indexing timeout {timeout_s}s"}
+        return {"status": "error",
+                "error": f"indexing timeout {timeout_s}s",
+                "wait_s": time.time() - t0,
+                "last_status": last_st, "last_error": last_err}
 
     def retrieval_query_doc(self, collection_name: str, query: str,
                             timeout: float = 120) -> dict:

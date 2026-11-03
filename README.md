@@ -83,6 +83,27 @@ out_of_context`.
 - `python tools/config_check.py <RUN_ID>` — сверить текущий конфиг OpenWebUI
   с требованиями прогона из RUNS.md перед запуском.
 
+## Диагностика индексации
+
+Если файл «зависает» в индексации (`indexing timeout`, `status=pending`):
+
+```bash
+python tools/diag_index.py --list            # что сейчас в хранилище
+python tools/diag_index.py <файл> --keep     # загрузить + поллить со статусами
+python tools/diag_index.py --clean           # почистить файлы харнесса
+```
+
+При сбое индексации раннер НЕ удаляет файл (доказательство остаётся в
+`data.error` и в логе). Известные корневые причины (инфраструктура
+OpenWebUI, не харнесс):
+
+- `Failed to download spaCy model en_core_web_sm` — у контейнера нет
+  выхода в интернет; модель spaCy нужна для разбивки текста (ломает XLSX,
+  PDF не зависят от неё). Лечение: положить `en_core_web_sm` в образ
+  контейнера (`python -m spacy download en_core_web_sm`).
+- `Cannot connect to host litellm.ai.nestle.ru … [Too many open files]` —
+  исчерпан `ulimit nofile`: `--ulimit nofile=65536:65536` + рестарт.
+
 ## Тесты
 
 ```bash

@@ -30,7 +30,7 @@
 - [x] 1.3 DejaVuSans.ttf + Bold в `generation/fonts/`, приоритет DejaVu → Arial → Helvetica; round-trip тест pypdf с кириллицей (`tests/test_pdf_font.py`)
 - [x] 1.4 `exact_match`: numeric — только итоговое число (после маркера «Ответ:» или последнее); text — отрицание в окне, штраф за перечисление всех вариантов; системный промпт требует формат «Ответ: …»; тесты на 9/4/20 и негативные кейсы (`tests/test_exact_match.py`)
 - [x] 1.5 Судья: другая модель (preflight проверяет JUDGE_MODEL ≠ LLM); вердикты correct/partial/wrong/abstain; судья видит `context_snippet` (head+tail 12k, раннер сохраняет в запись); no_halluc удалён из композита (legacy-колонка = null); `tools/judge_audit.py` (стратифицированные 50 пар + Cohen κ, κ≥0.7)
-- [ ] 1.6 Коммит фазы 1
+- [x] 1.6 Коммит фазы 1
 - [!] 1.7 Прогон R1 (смоук на пересобранном корпусе) + прогон `check_answerable`
 - [!] 1.8 Ручная разметка 50 пар, κ ≥ 0.7 (`tools/judge_audit.py`)
 
