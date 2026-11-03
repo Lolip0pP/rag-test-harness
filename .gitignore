@@ -24,3 +24,6 @@ ground_truth/docs/XLSX-S*.xlsx
 # IDE
 .vscode/
 .idea/
+
+# Аудит судьи (разметка прогонов)
+audit/audit_*.csv

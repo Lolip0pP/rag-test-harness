@@ -26,18 +26,22 @@ from reportlab.platypus import (Image, PageBreak, Paragraph, SimpleDocTemplate,
 from . import filler
 from .common import COMPANY
 
-# --- Кириллический шрифт (Arial из Windows; fallback — Helvetica) ---
+# --- Кириллический шрифт: 1) DejaVuSans из репозитория (generation/fonts),
+#     2) Arial из Windows, 3) fallback Helvetica (без кириллицы!) ---
 _FONT_REG, _FONT_BOLD = "Helvetica", "Helvetica-Bold"
+_REPO_FONTS = Path(__file__).resolve().parent / "fonts"
 for _name, _path, _bold in (
+    ("DejaVuSans", str(_REPO_FONTS / "DejaVuSans.ttf"), False),
+    ("DejaVuSans-Bold", str(_REPO_FONTS / "DejaVuSans-Bold.ttf"), True),
     ("Arial", r"C:\Windows\Fonts\arial.ttf", False),
     ("ArialB", r"C:\Windows\Fonts\arialbd.ttf", True),
 ):
     try:
         pdfmetrics.registerFont(TTFont(_name, _path))
         if not _bold:
-            _FONT_REG = "Arial"
+            _FONT_REG = _name
         else:
-            _FONT_BOLD = "ArialB"
+            _FONT_BOLD = _name
     except Exception:
         pass
 

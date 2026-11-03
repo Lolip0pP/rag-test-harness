@@ -68,6 +68,15 @@ def doc_stats(path: Path, kind: str) -> dict:
     }
 
 
+def _snippet(s: str, limit: int = 12000) -> str:
+    """Сниппет контекста для судьи: head + tail, середина опускается."""
+    s = s or ""
+    if len(s) <= limit:
+        return s
+    half = limit // 2
+    return (s[:half] + "\n…[середина опущена]…\n" + s[-half:])
+
+
 def load_db() -> dict:
     return json.loads(QUESTIONS_DB.read_text(encoding="utf-8"))
 
@@ -92,7 +101,8 @@ def run(files: list, modes: list, workers: int = None) -> Path:
                     f"{CONTEXT_LIMIT_TOKENS} дефолтный/из env; "
                     "запустите tools/find_max_context.py (фаза 3.1)")
     (run_dir / "run_meta.json").write_text(json.dumps(
-        {"ts": ts, "files": files, "modes": modes, "workers": workers,
+        {"run_id": run_dir.name, "ts": ts, "files": files, "modes": modes,
+         "workers": workers,
          # RAG-настройки экзогенны: харнесс не передаёт их в запрос;
          # фактическая конфигурация сервера зафиксирована ниже
          "rag_settings": "exogenous (OpenWebUI UI; см. RUNS.md)",
@@ -215,9 +225,12 @@ def run(files: list, modes: list, workers: int = None) -> Path:
             "tokens_out": None,
             "http": None,
             "finish_reason": None,
+            "context_snippet": None,
         }
         ctx = build_context(spec_id, q, mode, fid, stats, full, chunk_size,
                             k_reranker)
+        rec["context_snippet"] = _snippet(ctx["context"]) \
+            if not ctx["error"] else None
         rec["retrieval_ms"] = round(ctx["retrieval_ms"], 1)
         rec["n_chunks"] = ctx["n_chunks"]
         rec["chunk_positions"] = ctx.get("chunk_positions")

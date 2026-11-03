@@ -10,7 +10,13 @@
      т.е. лучше раньше перейти в out_of_context, чем упасть в OOM).
 """
 import logging
+import os
 import re
+
+# HuggingFace: ограничиваем таймауты загрузки (иначе ретраи вешают тесты
+# и прогоны при плохом сетевом доступе)
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "10")
+os.environ.setdefault("HF_HUB_ETAG_TIMEOUT", "10")
 
 import config
 

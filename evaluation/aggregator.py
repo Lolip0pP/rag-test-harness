@@ -17,7 +17,7 @@ COLUMNS = [
     "ctx_tokens", "token_method",
     "question_id", "q_type", "mode", "repeat", "answer", "expected",
     "exact", "accuracy", "completeness", "no_halluc",
-    "verdict", "composite", "outcome", "correct",
+    "judge_verdict", "verdict", "composite", "outcome", "correct",
     "latency_ms", "tokens_in", "tokens_out", "prompt_tokens",
     "finish_reason", "status",
 ]
@@ -54,6 +54,7 @@ def to_frame(rows: list) -> pl.DataFrame:
             "accuracy": r.get("accuracy"),
             "completeness": r.get("completeness"),
             "no_halluc": r.get("no_halluc"),
+            "judge_verdict": r.get("judge_verdict"),
             "verdict": r.get("verdict"),
             "composite": r.get("composite"),
             "outcome": r.get("outcome"),

@@ -24,10 +24,18 @@ _ABSTAIN_RE = re.compile(
     re.IGNORECASE)
 
 
+# Скор по вердикту судьи (1.5: no_halluc из композита удалён)
+VERDICT_SCORE = {"correct": 1.0, "pass": 1.0, "partial": 0.5,
+                 "wrong": 0.0, "fail": 0.0, "abstain": 0.0}
+
+
 def judge_avg(j: dict) -> float:
-    """Среднее по критериям судьи; None-поля считаем 0 (фикс D1)."""
-    return ((j.get("accuracy") or 0) + (j.get("completeness") or 0)
-            + (j.get("no_halluc") or 0)) / 3
+    """Скор судьи. При наличии verdict — по маппингу вердикта; иначе
+    legacy (accuracy+completeness)/2, None-поля = 0 (фикс D1)."""
+    v = str(j.get("verdict") or "").lower()
+    if v in VERDICT_SCORE:
+        return VERDICT_SCORE[v]
+    return ((j.get("accuracy") or 0) + (j.get("completeness") or 0)) / 2
 
 
 def composite(q_type: str, exact, j: dict) -> float:

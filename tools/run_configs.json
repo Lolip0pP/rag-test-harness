@@ -1,0 +1,33 @@
+{
+  "_comment": "Требуемые настройки OpenWebUI по ID прогона (RUNS.md). expected = base + overrides; _copy — взять overrides другого прогона. Фактические настройки харнесс не передаёт в запрос — только сверяет перед прогоном.",
+  "base": {
+    "CHUNK_SIZE": 2000,
+    "CHUNK_OVERLAP": 200,
+    "TOP_K": 20,
+    "TOP_K_RERANKER": 6,
+    "RELEVANCE_THRESHOLD": 0.0,
+    "ENABLE_RAG_HYBRID_SEARCH": true,
+    "HYBRID_BM25_WEIGHT": 0.5,
+    "RAG_FULL_CONTEXT": false
+  },
+  "R0": {},
+  "R0b": {"ENABLE_RAG_HYBRID_SEARCH": false},
+  "R1": {},
+  "R2": {},
+  "G1": {"CHUNK_SIZE": 1000, "CHUNK_OVERLAP": 100},
+  "G2": {},
+  "G3": {"CHUNK_SIZE": 4000, "CHUNK_OVERLAP": 400},
+  "G4": {"TOP_K_RERANKER": 3},
+  "G5": {},
+  "G6": {"TOP_K_RERANKER": 10},
+  "G7": {"HYBRID_BM25_WEIGHT": 0},
+  "G8": {},
+  "G9": {"RELEVANCE_THRESHOLD": 0.10},
+  "G10": null,
+  "G11": null,
+  "G12": {"CHUNK_SIZE": 4000, "CHUNK_OVERLAP": 400, "TOP_K": 8, "TOP_K_RERANKER": 8},
+  "R4": {},
+  "F1": {},
+  "F2": {"_copy": "G10"},
+  "F3": {"_copy": "G10"}
+}

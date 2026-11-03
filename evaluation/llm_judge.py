@@ -1,6 +1,12 @@
-"""3b. LLM-as-a-judge (модель из JUDGE_MODEL в .env; не зависит от LLM-решателя).
+"""3b. LLM-as-a-judge (JUDGE_MODEL из .env; ДРУГАЯ модель, чем решатель).
 
-Оценивает accuracy / completeness / no_halluc (0, 0.5, 1) + verdict.
+По каждой паре вердикт correct / partial / wrong / abstain.
+Судья видит: вопрос, эталон, фактический ответ и контекст, реально
+отправленный решателю (сниппет context_snippet из записи прогона) —
+для проверки, опирается ли ответ на предоставленный контекст.
+
+no_halluc из композита удалён (план 1.5): галлюцинации уже накрываются
+вердиктами wrong/abstain, а отдельный скорер только размывал решение.
 """
 import sys
 from pathlib import Path
@@ -12,7 +18,8 @@ import config  # noqa: E402
 
 SYSTEM = (
     "Ты — строгий независимый эксперт-оценщик ответов LLM на вопросы по "
-    "документам. Оценивай только по эталонному ответу. Не выдумывай критерии."
+    "документам. Оценивай только по эталонному ответу и контексту. "
+    "Не выдумывай критерии."
 )
 
 PROMPT = """Оцени ответ системы на вопрос.
@@ -20,35 +27,49 @@ PROMPT = """Оцени ответ системы на вопрос.
 Вопрос: {question}
 Эталонный ответ: {expected}
 Фактический ответ: {answer}
-
-Оцени по трём критериям (значения 0, 0.5 или 1):
-- accuracy: точность — фактический ответ совпадает с эталоном по сути;
-- completeness: полнота — раскрыты ли все части эталонного ответа;
-- no_halluc: отсутствие выдуманных фактов, отсутствующих в эталоне/документе
-  (1 — нет галлюцинаций, 0.5 — есть сомнения, 0 — грубые выдумки).
+{context_block}
+Вердикт — ровно один:
+- "correct" — ответ совпадает с эталоном по сути (для чисел — то же "
+"число с точностью до округления и единиц);
+- "partial" — ответ частично верен (направлен верно, но неполный или с "
+"существенной неточностью);
+- "wrong" — ответ неверен, в т.ч. выдуманные факты, которых нет в "
+"контексте и эталоне;
+- "abstain" — система отказалась отвечать или ответ отсутствует/пусто.
 
 Верни СТРОГО JSON без пояснений:
-{{"accuracy": 0|0.5|1, "completeness": 0|0.5|1, "no_halluc": 0|0.5|1,
-  "verdict": "pass"|"partial"|"fail", "reason": "<одно предложение>"}}
+{{"verdict": "correct"|"partial"|"wrong"|"abstain",
+  "accuracy": 0|0.5|1, "reason": "<одно предложение>"}}
 """
 
+VERDICTS = ("correct", "partial", "wrong", "abstain")
 
-def judge(question: str, expected: str, answer: str) -> dict:
-    """Возвращает {accuracy, completeness, no_halluc, verdict, reason}
-    или {error: ...} при сбое."""
+
+def _context_block(context: str) -> str:
+    if not context:
+        return "(контекст не сохранён — оцени по эталону)"
+    return f"Контекст, отправленный решателю (фрагмент):\n{context}\n"
+
+
+def judge(question: str, expected: str, answer: str,
+          context: str = "") -> dict:
+    """Возвращает {verdict, accuracy, reason} или {verdict: 'error', ...}."""
     try:
         res = chat_json(config.JUDGE_MODEL, PROMPT.format(
             question=question,
             expected=expected or "(нет эталона — оцени осмысленность)",
             answer=answer or "(пусто)",
+            context_block=_context_block(context or ""),
         ), system=SYSTEM)
-        out = {}
-        for k in ("accuracy", "completeness", "no_halluc"):
-            v = float(res.get(k, 0))
-            out[k] = min(1.0, max(0.0, v))
-        out["verdict"] = str(res.get("verdict", "fail")).lower()
-        out["reason"] = str(res.get("reason", ""))[:300]
-        return out
+        v = str(res.get("verdict", "wrong")).strip().lower()
+        if v not in VERDICTS:
+            v = "wrong"
+        try:
+            acc = min(1.0, max(0.0, float(res.get("accuracy", 0))))
+        except (TypeError, ValueError):
+            acc = {"correct": 1.0, "partial": 0.5}.get(v, 0.0)
+        return {"verdict": v, "accuracy": acc,
+                "reason": str(res.get("reason", ""))[:300]}
     except Exception as e:
-        return {"accuracy": 0, "completeness": 0, "no_halluc": 0,
-                "verdict": "error", "reason": f"{type(e).__name__}: {e}"[:200]}
+        return {"verdict": "error", "accuracy": 0,
+                "reason": f"{type(e).__name__}: {e}"[:200]}

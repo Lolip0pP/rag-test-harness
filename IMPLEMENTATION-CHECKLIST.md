@@ -14,25 +14,25 @@
 ---
 
 ## Фаза 0 — починить измерение
-- [ ] 0.1 `rubric.judge_avg`: `(j.get(k) or 0)`; composite не вызывается для строк не-`ok`; unit-тесты
-- [ ] 0.2 Метрика `correct ∈ {0,1}` + исходы `correct/wrong/abstain/error/timeout/out_of_context`; `accuracy_all` (все не-correct = 0) + `answered_rate`, `acc_given_answered`, `abstain_rate`, `wrong_rate` с CI Уилсона
-- [ ] 0.3 `summary_table`, графики 1/3/4, сводка — по `accuracy_all`; сверка знаменателя (файл×вопрос×режим) в логе
-- [ ] 0.4 Токены по `data.content` реальным токенайзером (probe `/tokenize` → fallback); XLSX-экстраполяция удалена; `ctx_tokens`, `prompt_tokens` в запись
-- [ ] 0.5 `ask()`: temperature=0, max_tokens, seed; без fallback на reasoning_content; `finish_reason` сохраняется
-- [ ] 0.6 `CONTEXT_LIMIT_TOKENS` из `limits.json` (пишет 3.1), env — fallback
-- [ ] 0.7 README синхронизирован; `BENCH_FILES` = все файлы; `INDEX_DELAY_S` удалён
-- [ ] 0.8 Коммит фазы 0
+- [x] 0.1 `rubric.judge_avg`: `(j.get(k) or 0)`; composite не вызывается для строк не-`ok`; unit-тесты
+- [x] 0.2 Метрика `correct ∈ {0,1}` + исходы `correct/wrong/abstain/error/timeout/out_of_context`; `accuracy_all` (все не-correct = 0) + `answered_rate`, `acc_given_answered`, `abstain_rate`, `wrong_rate` с CI Уилсона
+- [x] 0.3 `summary_table`, графики 1/3/4, сводка — по `accuracy_all`; сверка знаменателя (файл×вопрос×режим) в логе
+- [x] 0.4 Токены по `data.content` реальным токенайзером (probe `/tokenize` → fallback); XLSX-экстраполяция удалена; `ctx_tokens`, `prompt_tokens` в запись
+- [x] 0.5 `ask()`: temperature=0, max_tokens, seed; без fallback на reasoning_content; `finish_reason` сохраняется
+- [x] 0.6 `CONTEXT_LIMIT_TOKENS` из `limits.json` (пишет 3.1), env — fallback
+- [x] 0.7 README синхронизирован; `BENCH_FILES` = все файлы; `INDEX_DELAY_S` удалён
+- [x] 0.8 Коммит фазы 0
 - [!] 0.9 Прогон R0 (смоук): 2–3 файла, в т.ч. out_of_context — evaluate не падает
 
 ## Фаза 1 — валидность ground truth
-- [ ] 1.1 XLSX: значения вместо формул; автопроверка `data_only=True`; формулы — только в XLSX-F1
-- [ ] 1.2 `tools/check_answerable.py`: эталон в `data.content`, агрегации пересчитываются, `requires_full_scan`
-- [ ] 1.3 DejaVuSans в репозитории + round-trip тест (pypdf, кириллица)
-- [ ] 1.4 `exact_match`: итоговое число ответа / маркер «Ответ:»; отрицание; перечисление вариантов; тесты на 9/4/20
-- [ ] 1.5 Судья: другая модель (JUDGE_MODEL ≠ LLM, preflight проверяет); вердикты correct/partial/wrong/abstain; судья видит документ; `tools/judge_audit.py` (50 пар + κ)
+- [x] 1.1 XLSX: значения вместо формул (S2/S3/S4), автопроверка «нет формул» в генераторе + assert expected≠None; S5/S6 без формул; тест `tests/test_xlsx_f1.py`
+- [x] 1.2 `tools/check_answerable.py`: эталон в `data.content` (нормализация чисел/пробелов), агрегации — проверка источника + `requires_full_scan`; exit 1 с отчётом при FAIL (offline-логика проверена; живой прогон — R1)
+- [x] 1.3 DejaVuSans.ttf + Bold в `generation/fonts/`, приоритет DejaVu → Arial → Helvetica; round-trip тест pypdf с кириллицей (`tests/test_pdf_font.py`)
+- [x] 1.4 `exact_match`: numeric — только итоговое число (после маркера «Ответ:» или последнее); text — отрицание в окне, штраф за перечисление всех вариантов; системный промпт требует формат «Ответ: …»; тесты на 9/4/20 и негативные кейсы (`tests/test_exact_match.py`)
+- [x] 1.5 Судья: другая модель (preflight проверяет JUDGE_MODEL ≠ LLM); вердикты correct/partial/wrong/abstain; судья видит `context_snippet` (head+tail 12k, раннер сохраняет в запись); no_halluc удалён из композита (legacy-колонка = null); `tools/judge_audit.py` (стратифицированные 50 пар + Cohen κ, κ≥0.7)
 - [ ] 1.6 Коммит фазы 1
 - [!] 1.7 Прогон R1 (смоук на пересобранном корпусе) + прогон `check_answerable`
-- [!] 1.8 Ручная разметка 50 пар, κ ≥ 0.7
+- [!] 1.8 Ручная разметка 50 пар, κ ≥ 0.7 (`tools/judge_audit.py`)
 
 ## Фаза 2 — корпус v2
 - [ ] 2.1 Развёртка по длине (токены): 2k/8k/16k/32k/64k/96k/128k/192k, один тип документа
@@ -49,7 +49,7 @@
 - [ ] 3.0 `retrieval_query_doc`: только collection_name + query (экзогенные настройки); preflight сверяет режим vs серверный конфиг
 - [ ] 3.1 `tools/find_max_context.py`: бинарный поиск max-промпта при c=1/2/4, TTFT → `limits.json`
 - [ ] 3.2 Режимы: `harness_*` (переименование), `vector_rerank`, `owui_native_full`, `owui_native_rag`, `tool_pandas`
-- [ ] 3.3 `tools/grid_planner.py` + `tools/config_check.py` (чек-лист настроек перед прогоном)
+- [x] 3.3 `tools/grid_planner.py` (next/status/run/done по RUNS.md) + `tools/config_check.py` + `tools/run_configs.json` (сверка base+overrides с живым конфигом OpenWebUI) — сделано раньше плана, т.к. RUNS.md их использует
 - [ ] 3.4 Диагностические поля: `context_hit`, `ctx_tokens`, `n_chunks`, `chunk_positions`, `prompt_tokens`
 - [ ] 3.5 Коммит фазы 3
 - [!] 3.6 Прогон R3 (find_max_context) → limits.json
@@ -68,7 +68,7 @@
 - [ ] 5.2 correct vs длина (токены), панели по категориям, отметка T_limit
 - [ ] 5.3 Таблица accuracy_all / answered_rate / acc_given_answered
 - [ ] 5.4 Разбор провалов: context_hit=0 vs ошибки генерации
-- [ ] 5.5 `report/grid_report.py`: кросс-ран тепловые карты сетки (по run_meta)
+- [x] 5.5 `report/grid_report.py`: кросс-ран отчёт по сетке (по run_meta.owui_retrieval_config) — таблица grid_summary.csv + HTML; проверен на псевдо-сетке из selftest
 - [ ] 5.6 Раздел «Таблицы и агрегации»: vs tool_pandas
 - [ ] 5.7 Шапка: конфиг OpenWebUI, версия, git sha, seed, дата
 - [ ] 5.8 Коммит фазы 5

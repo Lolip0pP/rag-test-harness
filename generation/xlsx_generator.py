@@ -146,6 +146,7 @@ def _build_s2(wb, spec, rng):
     for i, (d, c) in enumerate(zip(vlookup["Отдел"], vlookup["Код"]), start=2):
         ws.cell(row=i, column=10, value=d)
         ws.cell(row=i, column=11, value=c)
+    code_by_dept = dict(zip(vlookup["Отдел"], vlookup["Код"]))
     depts = ["Продажи"] * 40 + ["Логистика"] * 30 + ["Сервис"] * 20 + ["Закупки"] * 10
     rng.shuffle(depts)
     data = {"Выручка, руб.": [], "Расходы, руб.": [], "Прибыль, руб.": [], "Отдел": []}
@@ -154,11 +155,15 @@ def _build_s2(wb, spec, rng):
         exp = round(rev * rng.uniform(0.5, 0.9))
         d = depts[i]
         r = i + 2
-        ws.append([d, f"=VLOOKUP(A{r},$J$2:$K$5,2,FALSE)", rev, exp,
-                   f"=C{r}-D{r}", rng.randint(5, 200), f"=C{r}/F{r}", f"=D{r}+E{r}"])
+        units = rng.randint(5, 200)
+        # ЗНАЧЕНИЯ вместо формул (D4): VLOOKUP -> код, =C-D -> прибыль,
+        # =C/F -> выручка/ед., =D+E -> расходы+прибыль (= выручка)
+        profit = rev - exp
+        ws.append([d, code_by_dept[d], rev, exp, profit, units,
+                   round(rev / units, 2), exp + profit])
         data["Выручка, руб."].append(rev)
         data["Расходы, руб."].append(exp)
-        data["Прибыль, руб."].append(rev - exp)
+        data["Прибыль, руб."].append(profit)
         data["Отдел"].append(d)
     _meta_block(ws, 14, spec["title"], spec["cell_facts"],
                 extra=[("Отчёт", spec["title"]), ("Файл", spec["id"])])
@@ -186,10 +191,11 @@ def _build_s3(wb, spec, rng):
         dept = rng.choices([d for d, _ in depts_w],
                            weights=[w for _, w in depts_w])[0]
         r = i + 4
+        # ЗНАЧЕНИЯ вместо формул (D4): total/ndfl/pay уже посчитаны выше
         ws.append([1000 + i, _fio(rng), dept, rng.choice(
             ["инженер", "оператор", "специалист", "младший менеджер", "начальник смены"]),
-            salary, prem, add, f"=E{r}+F{r}+G{r}", f"=ROUND(H{r}*0.13,0)",
-            f"=H{r}-I{r}", rng.randint(0, 30), _date(rng, 2010 + i % 14)])
+            salary, prem, add, total, ndfl,
+            pay, rng.randint(0, 30), _date(rng, 2010 + i % 14)])
         data["Оклад, руб."].append(salary)
         data["К выплате, руб."].append(pay)
         data["Отдел"].append(dept)
@@ -218,9 +224,13 @@ def _build_s4(wb, spec, rng):
         risk = round(rng.uniform(0.1, 1.0), 3)
         region = rng.choices(REGIONS, weights=REG_WEIGHTS)[0]
         r = i + 2
+        # ЗНАЧЕНИЯ вместо формул (D4): =D*F -> сумма в рублях,
+        # =ROUND(G*L*0.01,2) -> пени
+        in_rub = round(s * cur_map[cur], 2)
+        penalty = round(in_rub * risk * 0.01, 2)
         ws.append([i + 1, _date(rng), rng.choice(contracts), s, cur, cur_map[cur],
-                   f"=D{r}*F{r}", rng.choice(cats), region, _fio(rng),
-                   rng.randint(1, 30), risk, f"=ROUND(G{r}*L{r}*0.01,2)",
+                   in_rub, rng.choice(cats), region, _fio(rng),
+                   rng.randint(1, 30), risk, penalty,
                    rng.choice(statuses), ""])
         data["Сумма"].append(s)
         data["Курс"].append(cur_map[cur])
@@ -312,6 +322,8 @@ def generate_xlsx_spec(spec: dict, out_dir: Path) -> tuple:
     path = Path(out_dir) / f"{spec['id']}.xlsx"
     wb = Workbook(write_only=spec["rows"] >= 50000)
     data = _BUILDERS[spec["id"]](wb, spec, rng)
+    if not wb.write_only:
+        _check_no_formulas_or_empties(wb, spec["id"])
     wb.save(str(path))
 
     facts = []
@@ -319,6 +331,8 @@ def generate_xlsx_spec(spec: dict, out_dir: Path) -> tuple:
         f2 = dict(f)
         if f.get("compute"):
             f2["expected"] = _compute(data, f["compute"])
+        assert f2["expected"] is not None, \
+            f"{spec['id']}/{f2['fact_id']}: expected не посчитался (None)"
         facts.append(f2)
     for q in spec.get("static_questions", []):
         facts.append({"fact_id": q["question_id"], "q_type": q["q_type"],
@@ -327,3 +341,15 @@ def generate_xlsx_spec(spec: dict, out_dir: Path) -> tuple:
                       "expected_type": q["expected_type"], "loc": "",
                       "compute": None})
     return path, facts
+
+
+def _check_no_formulas_or_empties(wb, file_id: str) -> None:
+    """D4: в value-ячейках не должно быть формул (None вместо формул) и
+    None-значений в столбцах данных (исключая примечания/пустые хвосты)."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and c.value.startswith("="):
+                    raise ValueError(
+                        f"{file_id}: формула в {ws.title}!{c.coordinate}: "
+                        f"{c.value} (замените на вычисленное значение)")

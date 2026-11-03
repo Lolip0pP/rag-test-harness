@@ -65,7 +65,8 @@ def evaluate(run_dir: Path, judge_workers: int = JUDGE_WORKERS) -> Path:
         r["exact"] = exact(r.get("expected"), _expected_type(r),
                            r.get("answer", ""))
 
-    # 3b: judge — только для status ok (error и out_of_context не судим)
+    # 3b: judge — только для status ok (error и out_of_context не судим).
+    # Судья видит контекст, реально отправленный решателю (1.5).
     todo = [r for r in rows if r.get("status") == "ok"]
     no_judge = [r for r in rows if r not in todo]
     for r in no_judge:
@@ -75,7 +76,8 @@ def evaluate(run_dir: Path, judge_workers: int = JUDGE_WORKERS) -> Path:
     t0 = time.time()
     with ThreadPoolExecutor(max_workers=judge_workers) as ex:
         futs = {ex.submit(judge, r.get("question", ""),
-                          r.get("expected") or "", r.get("answer", "")): r
+                          r.get("expected") or "", r.get("answer", ""),
+                          r.get("context_snippet") or ""): r
                 for r in todo}
         done = 0
         for fut in as_completed(futs):
@@ -84,11 +86,11 @@ def evaluate(run_dir: Path, judge_workers: int = JUDGE_WORKERS) -> Path:
             try:
                 j = fut.result()
             except Exception as e:
-                j = {"accuracy": 0, "completeness": 0, "no_halluc": 0,
-                     "verdict": "error", "reason": str(e)[:200]}
+                j = {"verdict": "error", "accuracy": 0,
+                     "reason": str(e)[:200]}
             r["accuracy"] = j.get("accuracy")
-            r["completeness"] = j.get("completeness")
-            r["no_halluc"] = j.get("no_halluc")
+            r["completeness"] = None  # устарело (legacy)
+            r["no_halluc"] = None     # устарело: удалён из композита (1.5)
             r["judge_verdict"] = j.get("verdict")
             r["judge_reason"] = j.get("reason")
             if done % 10 == 0 or done == len(todo):
