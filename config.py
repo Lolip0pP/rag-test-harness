@@ -21,7 +21,7 @@ BEARER = os.getenv("BEARER")
 JUDGE_MODEL = os.getenv("JUDGE_MODEL") or LLM
 
 # --- OpenWebUI ---
-OPENWEBUI_URL = os.getenv("OPENWEBUI_URL", "http://localhost:3000").rstrip("/")
+OPENWEBUI_URL = os.getenv("OPENWEBUI_URL", "http://localhost:3001").rstrip("/")
 OPENWEBUI_API_KEY = os.getenv("OPENWEBUI_API_KEY")
 
 # --- Параметры прогона ---
@@ -29,14 +29,23 @@ TOP_K = int(os.getenv("TOP_K", "8"))                       # кандидато�
 K_RERANKER = int(os.getenv("K_RERANKER", "3"))             # чанков в контекст после реранка
 RELEVANCE_THRESHOLD = float(os.getenv("RELEVANCE_THRESHOLD", "0.0"))  # порог релевантности
 HYBRID_WEIGHT = float(os.getenv("HYBRID_WEIGHT", "0.7"))  # вес вектора в hybrid (BM25 = 0.3)
-REQUEST_TIMEOUT_S = float(os.getenv("REQUEST_TIMEOUT_S", "300"))
-LATENCY_LIMIT_S = float(os.getenv("LATENCY_LIMIT_S", "30"))   # выше — ретрай
-RETRY = int(os.getenv("RETRY", "1"))                        # число ретраев
+REQUEST_TIMEOUT_S = float(os.getenv("REQUEST_TIMEOUT_S", "180"))  # жёсткий wall-clock лимит на 1 запрос
+LATENCY_LIMIT_S = float(os.getenv("LATENCY_LIMIT_S", "30"))   # только информационно (run_meta)
+RETRY = int(os.getenv("RETRY", "1"))                        # число ретраев (по статусу ошибки)
 MAX_WORKERS = int(os.getenv("MAX_WORKERS", "2"))             # параллельных чатов
 CONTEXT_LIMIT_TOKENS = int(os.getenv("CONTEXT_LIMIT_TOKENS", "128000"))
 INDEX_DELAY_S = float(os.getenv("INDEX_DELAY_S", "20"))      # пауза после upload (индексация)
+INDEX_TIMEOUT_S = float(os.getenv("INDEX_TIMEOUT_S", "180")) # лимит ожидания завершения индексации
+# Набор файлов бенчмарка по умолчанию: 3 XLSX
+BENCH_FILES = [f for f in os.getenv(
+    "BENCH_FILES", "XLSX-S1 XLSX-S2 XLSX-S3").split()]
 # грубая оценка токенов: символы / CHAR_PER_TOKEN
 CHAR_PER_TOKEN = float(os.getenv("CHAR_PER_TOKEN", "3.5"))
+
+# Выровнять контекст: прогонять rag_vector через тот же реранкер (RERANK_MODEL),
+# что и rag_hybrid, и давать в контекст K_RERANKER чанков. Нужно, потому что
+# серверная ветка vector игнорирует k_reranker (отдаёт k чанков), а hybrid — нет.
+VECTOR_RERANK = os.getenv("VECTOR_RERANK", "1") not in ("0", "false", "False", "")
 
 # Сертификат корпоративного CA LiteLLM (пути для Linux); на Windows -> verify=False
 CERT_PATH = "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"

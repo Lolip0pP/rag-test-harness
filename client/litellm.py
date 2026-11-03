@@ -56,3 +56,29 @@ def chat_json(model: str, prompt: str, system: str = None) -> dict:
     if not m:
         raise ValueError(f"JSON не найден в ответе модели: {text[:300]}")
     return json.loads(m.group(0))
+
+
+def rerank(query: str, documents: list, top_n: int = None,
+           timeout: float = 60) -> list:
+    """Rerank: POST {API_URL}/rerank (модель RERANK_MODEL).
+
+    Возвращает список {index, relevance_score}, отсортированный по
+    relevance_score по убыванию. `index` — позиция документа в `documents`.
+    (Тот же endpoint/модель, что использует OpenWebUI для hybrid-реранка.)
+    """
+    payload = {"model": config.RERANK_MODEL, "query": query,
+               "documents": list(documents)}
+    if top_n is not None:
+        payload["top_n"] = top_n
+    r = requests.post(
+        f"{config.API_URL}/rerank",
+        headers=_HEADERS,
+        json=payload,
+        verify=config.VERIFY_SSL,
+        timeout=timeout,
+    )
+    r.raise_for_status()
+    results = (r.json() or {}).get("results", []) or []
+    results = [x for x in results if isinstance(x, dict) and "index" in x]
+    return sorted(results, key=lambda x: x.get("relevance_score", 0.0),
+                  reverse=True)

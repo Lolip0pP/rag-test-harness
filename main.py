@@ -1,7 +1,7 @@
 """RAG Test Harness — полный цикл: preflight → прогон → оценка → отчёт.
 
 Запуск:
-  python main.py                          # все 12 файлов, 3 режима
+  python main.py                          # BENCH_FILES по умолчанию (3 XLSX), 3 режима
   python main.py --files PDF-S1 XLSX-S1   # только выбранные
   python main.py --modes rag_vector       # только выбранные режимы
 """
@@ -39,8 +39,7 @@ def main():
                              "Проверьте: OpenWebUI, LiteLLM, доступ к API, "
                              "RAG-индексацию.")
 
-    from generation.specs import ALL_SPECS
-    files = args.files or [s["id"] for s in ALL_SPECS]
+    files = args.files or list(config.BENCH_FILES)
     modes = args.modes or list(config.MODES)
 
     print("=" * 60)

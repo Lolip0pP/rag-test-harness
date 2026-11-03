@@ -4,7 +4,9 @@
   * каждый (file × question × mode) — отдельный чат-запрос (без истории);
   * файл загружается ОДИН раз на файл (общий индекс для всех режимов файла)
     и удаляется после;
-  * при status==error или latency > LATENCY_LIMIT_S — лог + ретрай (1);
+  * при status!=ok — лог + ретрай (1); по медленности ответа ретраев нет;
+  * на каждый запрос действует жёсткий wall-clock лимит REQUEST_TIMEOUT_S
+    (по превышении — status error, error="hard_timeout: ...");
   * full_context + оценка токенов > CONTEXT_LIMIT_TOKENS -> out_of_context
     (валидный результат, не ошибка).
 Результат пишется потоково в results/run_{ts}/results.jsonl.
@@ -22,11 +24,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import config  # noqa: E402
+from client.litellm import rerank as rerank_chunks  # noqa: E402
 from client.openwebui import OpenWebUI  # noqa: E402
 from config import (CONTEXT_LIMIT_TOKENS, DOCS_DIR, HYBRID_WEIGHT,  # noqa: E402
-                    INDEX_DELAY_S, K_RERANKER, LATENCY_LIMIT_S, MAX_WORKERS,
-                    MODES, QUESTIONS_DB, RELEVANCE_THRESHOLD, RESULTS_DIR,
-                    RETRY, TOP_K, CHAR_PER_TOKEN)
+                    INDEX_DELAY_S, INDEX_TIMEOUT_S, K_RERANKER,
+                    MAX_WORKERS, MODES, QUESTIONS_DB, RELEVANCE_THRESHOLD,
+                    RESULTS_DIR, RETRY, TOP_K, VECTOR_RERANK, CHAR_PER_TOKEN)
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)-7s %(message)s",
@@ -87,10 +90,13 @@ def run(files: list, modes: list, workers: int = None) -> Path:
     (run_dir / "run_meta.json").write_text(json.dumps(
         {"ts": ts, "files": files, "modes": modes, "workers": workers,
          "top_k": TOP_K, "k_reranker": K_RERANKER,
+         "vector_rerank": VECTOR_RERANK,
          "relevance_threshold": RELEVANCE_THRESHOLD,
          "hybrid_weight": HYBRID_WEIGHT,
          "hybrid_bm25_weight": 1.0 - HYBRID_WEIGHT,
-         "llm": config.LLM, "latency_limit_s": LATENCY_LIMIT_S,
+         "llm": config.LLM,
+         "request_timeout_s": config.REQUEST_TIMEOUT_S,
+         "index_timeout_s": INDEX_TIMEOUT_S,
          "context_limit_tokens": CONTEXT_LIMIT_TOKENS,
          "owui_retrieval_config": ow.retrieval_config()},
         ensure_ascii=False, indent=2), encoding="utf-8")
@@ -134,7 +140,7 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         if res["status"] != "ok":
             return {"context": "", "retrieval_ms": res["latency_ms"],
                     "n_chunks": 0, "error": res["error"]}
-        texts, dists = [], []
+        texts, dists, rerank_score = [], [], None
         for d in res["docs"]:
             if d.get("distance") is not None:
                 dists.append(d["distance"])
@@ -147,6 +153,19 @@ def run(files: list, modes: list, workers: int = None) -> Path:
                     t = full[si:si + chunk_size].strip()
             if t:
                 texts.append(t)
+        # Выравнивание контекста: серверная ветка vector игнорирует k_reranker
+        # и отдаёт k чанков, а hybrid — K_RERANKER. Прогоняем vector через тот
+        # же реранкер (RERANK_MODEL), чтобы в контекст шло K_RERANKER чанков.
+        if kind == "vector" and VECTOR_RERANK and len(texts) > K_RERANKER:
+            try:
+                ranked = rerank_chunks(q["question"], texts, top_n=K_RERANKER)
+                if ranked:
+                    texts = [texts[r["index"]] for r in ranked]
+                    rerank_score = ranked[0].get("relevance_score")
+            except Exception as e:
+                log.warning(f"{spec_id}/{q.get('question_id')}/vector: "
+                            f"rerank сбой, fallback top-{K_RERANKER}: {e}")
+                texts = texts[:K_RERANKER]
         return {"context": config.CONTEXT_HEADER_RAG.format(
                     context="\n\n".join(
                         f"[Фрагмент {i + 1}]\n{t}"
@@ -154,7 +173,9 @@ def run(files: list, modes: list, workers: int = None) -> Path:
                     if texts else "(поиск не вернул фрагментов)",
                 "retrieval_ms": res["latency_ms"],
                 "n_chunks": len(texts), "error": None,
-                "distance": min(dists) if dists else None}
+                "distance": min(dists) if dists else None,
+                "rerank_score": (round(rerank_score, 4)
+                                  if rerank_score is not None else None)}
 
     def task(spec_id: str, q: dict, mode: str, fid: str, stats: dict,
              full: str, chunk_size: int):
@@ -185,6 +206,9 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         rec["retrieval_distance"] = (
             round(ctx["distance"], 4)
             if ctx.get("distance") is not None else None)
+        rec["rerank_score"] = (
+            round(ctx["rerank_score"], 4)
+            if ctx.get("rerank_score") is not None else None)
         if ctx["error"] == "out_of_context":
             rec["status"] = "out_of_context"
             log.warning(f"{spec_id}/{qid}: out_of_context "
@@ -198,12 +222,12 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         res = None
         for attempt in range(RETRY + 1):
             res = ow.ask(question, system=config.SYSTEM_PROMPT)
-            slow = res["latency_ms"] > LATENCY_LIMIT_S * 1000
-            if res["status"] == "ok" and not slow:
+            if res["status"] == "ok":
                 break
             if attempt < RETRY:
                 log.warning(f"ретраем {spec_id}/{qid}/{mode} "
-                            f"(status={res['status']}, slow={slow})")
+                            f"(status={res['status']}, "
+                            f"latency={res['latency_ms']:.0f} мс)")
         rec.update({
             "answer": res.get("answer", ""),
             "latency_ms": round(res["latency_ms"] + ctx["retrieval_ms"], 1),
@@ -237,7 +261,7 @@ def run(files: list, modes: list, workers: int = None) -> Path:
 
         fid = ow.upload_file(path, name=entry["file"])
         log.info(f"  file_id={fid} | ждём индексацию...")
-        w = ow.wait_indexed(fid, timeout_s=900, poll_s=3)
+        w = ow.wait_indexed(fid, timeout_s=INDEX_TIMEOUT_S, poll_s=3)
         if w["status"] != "ok":
             log.error(f"  индексация НЕ завершилась: {w.get('error')} "
                       f"({w.get('wait_s', 0):.0f} с)")

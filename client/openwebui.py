@@ -14,9 +14,53 @@ import os
 import time
 from pathlib import Path
 
+import concurrent.futures
+import logging
+
 import requests
 
 import config
+
+log = logging.getLogger("openwebui")
+
+# Пул потоков для жёсткого wall-clock лимита: HTTP-вызов выполняется в
+# одноразовом потоке, а вызывающий ждёт его с дедлайном. При достижении
+# дедлайна вызывающий перестаёт ждать; «сиротский» запрос обрывается, когда
+# сработает его собственный read-timeout (равный дедлайну) или сервер
+# в конце концов ответит.
+_BOUNDED_POOL = concurrent.futures.ThreadPoolExecutor(
+    max_workers=8, thread_name_prefix="http-bounded")
+
+
+def bounded_post(url: str, headers: dict, json_body: dict,
+                 deadline_s: float, tag: str = "") -> tuple:
+    """requests.post с жёстким wall-clock дедлайном.
+
+    Обычный timeout у requests — это таймаут «затишья»: зависший сервер,
+    периодически каплящий данные, может жить дольше лимита. Здесь
+    deadline_s — потолок ОБЩЕГО времени запроса.
+
+    Возвращает (response, error): error == None при успехе, иначе строка —
+    «hard_timeout: ...» или текст исключения requests.
+    """
+    def _work():
+        try:
+            return requests.post(url, headers=headers, json=json_body,
+                                 timeout=deadline_s)
+        except requests.RequestException as e:
+            return f"{type(e).__name__}: {e}"
+
+    fut = _BOUNDED_POOL.submit(_work)
+    try:
+        out = fut.result(timeout=deadline_s)
+    except concurrent.futures.TimeoutError:
+        log.warning("жёсткий лимит %.0f с превышен%s — запрос отброшен "
+                    "на клиенте (на сервере может догенерировываться)",
+                    deadline_s, f" [{tag}]" if tag else "")
+        return None, f"hard_timeout: wall-clock {deadline_s:.0f} s exceeded"
+    if isinstance(out, requests.Response):
+        return out, None
+    return None, out
 
 
 class OpenWebUI:
@@ -135,13 +179,15 @@ class OpenWebUI:
         if hybrid and hybrid_bm25_weight is not None:
             payload["hybrid_bm25_weight"] = hybrid_bm25_weight
         res = {"status": "error", "docs": [], "latency_ms": 0, "error": None}
+        resp, err = bounded_post(
+            f"{self.url}/api/v1/retrieval/query/doc",
+            {**self.headers, "Content-Type": "application/json"},
+            payload, timeout, tag="retrieval")
+        res["latency_ms"] = (time.time() - t0) * 1000
+        if resp is None:
+            res["error"] = err
+            return res
         try:
-            resp = requests.post(
-                f"{self.url}/api/v1/retrieval/query/doc",
-                headers={**self.headers, "Content-Type": "application/json"},
-                json=payload, timeout=timeout,
-            )
-            res["latency_ms"] = (time.time() - t0) * 1000
             if resp.status_code != 200:
                 res["error"] = f"HTTP {resp.status_code}: {resp.text[:500]}"
                 return res
@@ -189,9 +235,8 @@ class OpenWebUI:
             res["docs"] = docs
             res["status"] = "ok"
             return res
-        except requests.RequestException as e:
-            res["latency_ms"] = (time.time() - t0) * 1000
-            res["error"] = f"{type(e).__name__}: {e}"
+        except ValueError as e:
+            res["error"] = f"invalid JSON: {e}"
             return res
 
     # ---------- chat (прокси в LiteLLM; контекст собирает раннер) ----------
@@ -199,7 +244,9 @@ class OpenWebUI:
             timeout: float = None) -> dict:
         """Один чат-запрос (один вопрос, без истории).
         Возвращает dict: status: ok | error, answer, latency_ms,
-        tokens_in, tokens_out, http."""
+        tokens_in, tokens_out, http.
+        Жёсткий wall-clock лимит: timeout or REQUEST_TIMEOUT_S; при
+        превышении status=error, raw="hard_timeout: ...". """
         t0 = time.time()
         messages = []
         if system:
@@ -208,29 +255,26 @@ class OpenWebUI:
         payload = {"model": config.LLM, "messages": messages, "stream": False}
         res = {"status": "error", "answer": "", "latency_ms": 0,
                "tokens_in": None, "tokens_out": None, "http": None, "raw": ""}
-        try:
-            r = requests.post(
-                f"{self.url}/api/v1/chat/completions",
-                headers={**self.headers, "Content-Type": "application/json"},
-                json=payload,
-                timeout=timeout or config.REQUEST_TIMEOUT_S,
-            )
-            res["latency_ms"] = (time.time() - t0) * 1000
-            res["http"] = r.status_code
-            if r.status_code != 200:
-                res["raw"] = r.text[:2000]
-                return res
-            data = r.json()
-            choice = (data.get("choices") or [{}])[0]
-            msg = choice.get("message") or {}
-            res["answer"] = msg.get("content") or msg.get("reasoning_content") or ""
-            usage = data.get("usage") or {}
-            res["tokens_in"] = usage.get("prompt_tokens")
-            res["tokens_out"] = usage.get("completion_tokens")
-            res["status"] = "ok"
-            res["raw"] = data
+        deadline = timeout or config.REQUEST_TIMEOUT_S
+        r, err = bounded_post(
+            f"{self.url}/api/v1/chat/completions",
+            {**self.headers, "Content-Type": "application/json"},
+            payload, deadline, tag="chat")
+        res["latency_ms"] = (time.time() - t0) * 1000
+        if r is None:
+            res["raw"] = err
             return res
-        except requests.RequestException as e:
-            res["latency_ms"] = (time.time() - t0) * 1000
-            res["raw"] = f"{type(e).__name__}: {e}"
+        res["http"] = r.status_code
+        if r.status_code != 200:
+            res["raw"] = r.text[:2000]
             return res
+        data = r.json()
+        choice = (data.get("choices") or [{}])[0]
+        msg = choice.get("message") or {}
+        res["answer"] = msg.get("content") or msg.get("reasoning_content") or ""
+        usage = data.get("usage") or {}
+        res["tokens_in"] = usage.get("prompt_tokens")
+        res["tokens_out"] = usage.get("completion_tokens")
+        res["status"] = "ok"
+        res["raw"] = data
+        return res

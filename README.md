@@ -146,7 +146,10 @@ flowchart LR
 - **каждый `(файл × вопрос × режим)` — отдельный чат-запрос** (без истории);
 - файл **загружается один раз** (индекс общий для трёх режимов файла)
   и удаляется после;
-- при `status == error` или `latency > LATENCY_LIMIT_S` — лог + **ретраем 1 раз**;
+- при `status != ok` — лог + **ретраем 1 раз** (по медленности ответа ретраев нет);
+- жёсткий лимит на 1 запрос — `REQUEST_TIMEOUT_S` (wall clock, по умолчанию
+  180 с): по превышении статус `error`, в поле `error` — `hard_timeout: ...`;
+- лимит ожидания индексации — `INDEX_TIMEOUT_S` (180 с).
 - `full_context` на больших файлах: оценка токенов > `CONTEXT_LIMIT_TOKENS`
   → статус **`out_of_context`** — валидный результат, а не ошибка.
 
@@ -175,7 +178,7 @@ sequenceDiagram
             R->>OW: POST /chat/completions (фрагменты в промпте)
         end
         OW->>LT: LLM-ответ
-        alt error или latency > 30с
+        alt status != ok
             R->>OW: ретраем (1)
         end
     end
