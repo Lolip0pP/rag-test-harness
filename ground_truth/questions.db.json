@@ -280,5 +280,848 @@
         "loc": ""
       }
     ]
+  },
+  "PDF-V2-L02": {
+    "file": "PDF-V2-L02.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L02-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "Логистика, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "Логистика",
+        "rephrased": "К какому подразделению корпорации и за какой год относится данный отчёт?",
+        "rephrase_overlap": 0.585,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L02-L1",
+        "q_type": "L",
+        "question": "Какова величина: сетевая выручка за 2024 год (в рублей)?",
+        "expected": "1 245 678 900",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какова сумма сетевой выручки за 2024 год (в рублей)?",
+        "rephrase_overlap": 0.537,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L02-M1",
+        "q_type": "M",
+        "question": "Какова разность: сетевая выручка за 2024 год минус сетевая выручка за 2023 год? Дайте итоговое число.",
+        "expected": "345 678 900",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Чему равна разница между сетевой выручкой за 2024 год и сетевой выручкой за 2023 год? Укажите итоговое число.",
+        "rephrase_overlap": 0.402,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L02-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: модуль роботизации склада?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержатся ли в отчёте сведения о модуле роботизации склада?",
+        "rephrase_overlap": 0.553,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L02-L2",
+        "q_type": "L",
+        "question": "Какова величина: себестоимость продаж за 2024 год (в рублей)?",
+        "expected": "318 450 200",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Сколько рублей составила себестоимость продаж за 2024 год?",
+        "rephrase_overlap": 0.462,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L02-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: дроновая сеть доставки?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержит ли документ информацию о дроновой сети доставки?",
+        "rephrase_overlap": 0.284,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L02-L3",
+        "q_type": "L",
+        "question": "Какова величина: сетевая выручка за 2023 год (в рублей)?",
+        "expected": "900 000 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой объём составила сетевая выручка за 2023 год (в рублей)?",
+        "rephrase_overlap": 0.548,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L02-M2",
+        "q_type": "M",
+        "question": "Какова сумма: сетевая выручка за 2024 год плюс себестоимость продаж за 2024 год? Дайте итоговое число.",
+        "expected": "1 564 129 100",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Чему равна сумма сетевой выручки и себестоимости продаж за 2024 год? Напишите итоговое число.",
+        "rephrase_overlap": 0.496,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 2000,
+    "blocklist": [
+      "выручка",
+      "себестоимость",
+      "логистика",
+      "роботизации",
+      "дроновую",
+      "доставки"
+    ]
+  },
+  "PDF-V2-L08": {
+    "file": "PDF-V2-L08.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L08-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "Производство, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "Производство",
+        "rephrased": "За какое подразделение корпорации и за какой год составлен данный отчёт?",
+        "rephrase_overlap": 0.73,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L08-L1",
+        "q_type": "L",
+        "question": "Какова величина: отгружено изделий за 2024 год?",
+        "expected": "2 315 884",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое количество изделий было отгружено за 2024 год?",
+        "rephrase_overlap": 0.492,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L08-M1",
+        "q_type": "M",
+        "question": "Какова разность: отгружено изделий за 2024 год минус отгружено изделий за 2023 год? Дайте итоговое число.",
+        "expected": "318 678",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Чему равна разница между количеством отгруженных за 2024 год изделий и отгруженных за 2023 год изделий? Укажите итоговое число.",
+        "rephrase_overlap": 0.378,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L08-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: плазменная линия резки?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Есть ли в отчёте сведения о плазменной линии резки?",
+        "rephrase_overlap": 0.373,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L08-L2",
+        "q_type": "L",
+        "question": "Какова величина: выпущено изделий за 2024 год?",
+        "expected": "2 511 340",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое количество изделий было выпущено за 2024 год?",
+        "rephrase_overlap": 0.484,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L08-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: центр 3D-печати металлом?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержит ли документ сведения о центре 3D-печати металлом?",
+        "rephrase_overlap": 0.557,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L08-L3",
+        "q_type": "L",
+        "question": "Какова величина: отгружено изделий за 2023 год?",
+        "expected": "1 997 206",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Сколько изделий отгружено за 2023 год?",
+        "rephrase_overlap": 0.538,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L08-M2",
+        "q_type": "M",
+        "question": "Какова сумма: отгружено изделий за 2024 год плюс выпущено изделий за 2024 год? Дайте итоговое число.",
+        "expected": "4 827 224",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое итоговое число получится, если сложить отгруженные за 2024 год изделия с выпущенными за 2024 год изделиями?",
+        "rephrase_overlap": 0.383,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 8000,
+    "blocklist": [
+      "отгружено",
+      "выпущено",
+      "изделий",
+      "производство",
+      "плазменная",
+      "печати",
+      "центр"
+    ]
+  },
+  "PDF-V2-L16": {
+    "file": "PDF-V2-L16.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L16-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "Служба качества, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "Служба качества",
+        "rephrased": "За какое подразделение корпорации и за какой год составлен данный отчёт?",
+        "rephrase_overlap": 0.73,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L16-L1",
+        "q_type": "L",
+        "question": "Какова величина: объём продукции за 2024 год (в млн рублей)?",
+        "expected": "8 412",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой объём продукции был произведён в 2024 году (в млн рублей)?",
+        "rephrase_overlap": 0.481,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L16-M1",
+        "q_type": "M",
+        "question": "Какова разность: объём продукции за 2024 год минус объём продукции за 2023 год? Дайте итоговое число.",
+        "expected": "890",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой итоговый результат получится, если из объёма продукции за 2024 год вычесть объём продукции за 2023 год?",
+        "rephrase_overlap": 0.317,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L16-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: оборудование рентгеновского контроля?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержатся ли в отчёте сведения об оборудовании рентгеновского контроля?",
+        "rephrase_overlap": 0.602,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L16-L2",
+        "q_type": "L",
+        "question": "Какова величина: затраты на сырьё за 2024 год (в млн рублей)?",
+        "expected": "3 011",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какова сумма затрат на сырьё за 2024 год (в млн рублей)?",
+        "rephrase_overlap": 0.667,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L16-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: протокол аудита поставщиков?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержит ли документ сведения о протоколе аудита поставщиков?",
+        "rephrase_overlap": 0.581,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L16-L3",
+        "q_type": "L",
+        "question": "Какова величина: объём продукции за 2023 год (в млн рублей)?",
+        "expected": "7 522",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой объём продукции был произведён за 2023 год (в млн рублей)?",
+        "rephrase_overlap": 0.573,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L16-M2",
+        "q_type": "M",
+        "question": "Какова сумма: объём продукции за 2024 год плюс затраты на сырьё за 2024 год? Дайте итоговое число.",
+        "expected": "11 423",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какова сумма объёма продукции за 2024 год и затрат на сырьё за 2024 год, и какое итоговое число следует привести?",
+        "rephrase_overlap": 0.53,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 16000,
+    "blocklist": [
+      "объём продукции",
+      "сырьё",
+      "качества",
+      "рентгеновского",
+      "аудита"
+    ]
+  },
+  "PDF-V2-L32": {
+    "file": "PDF-V2-L32.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L32-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "Стратегическое планирование, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "Стратегическое планирование",
+        "rephrased": "За какое подразделение корпорации и за какой год составлен данный отчёт?",
+        "rephrase_overlap": 0.73,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L32-L1",
+        "q_type": "L",
+        "question": "Какова величина: бюджет флагманского проекта за 2024 год (в млрд рублей)?",
+        "expected": "7,3",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Сколько млрд рублей составляет бюджет флагманского проекта на 2024 год?",
+        "rephrase_overlap": 0.484,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L32-M1",
+        "q_type": "M",
+        "question": "Какова разность: бюджет флагманского проекта за 2024 год минус бюджет флагманского проекта за 2023 год? Дайте итоговое число.",
+        "expected": "4,2",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Чему равна разница между бюджетом флагманского проекта за 2024 год и бюджетом того же проекта за 2023 год? Дайте итоговое число.",
+        "rephrase_overlap": 0.555,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L32-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: программа международной экспансии?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Включает ли отчёт сведения о программе международной экспансии?",
+        "rephrase_overlap": 0.413,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L32-L2",
+        "q_type": "L",
+        "question": "Какова величина: суммарный бюджет программы за 2024 год (в млрд рублей)?",
+        "expected": "10,4",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой суммарный бюджет программы запланирован на 2024 год (в млрд рублей)?",
+        "rephrase_overlap": 0.651,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L32-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: создание спиноффа?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержит ли документ информацию о создании спиноффа?",
+        "rephrase_overlap": 0.311,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L32-L3",
+        "q_type": "L",
+        "question": "Какова величина: бюджет флагманского проекта за 2023 год (в млрд рублей)?",
+        "expected": "3,1",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой размер бюджета флагманского проекта был запланирован на 2023 год (в млрд рублей)?",
+        "rephrase_overlap": 0.535,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L32-M2",
+        "q_type": "M",
+        "question": "Какова сумма: бюджет флагманского проекта за 2024 год плюс суммарный бюджет программы за 2024 год? Дайте итоговое число.",
+        "expected": "17,7",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой итоговый результат получится, если сложить бюджет флагманского проекта за 2024 год и суммарный бюджет программы за 2024 год?",
+        "rephrase_overlap": 0.489,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 32000,
+    "blocklist": [
+      "бюджет",
+      "стратегическ",
+      "программ",
+      "экспансии",
+      "спинофф"
+    ]
+  },
+  "PDF-V2-L64": {
+    "file": "PDF-V2-L64.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L64-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "Сервисное направление, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "Сервисное направление",
+        "rephrased": "За какое подразделение корпорации и за какой год охватывает данный отчёт?",
+        "rephrase_overlap": 0.831,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L64-L1",
+        "q_type": "L",
+        "question": "Какова величина: действующие контракты за 2024 год (в контрактов)?",
+        "expected": "12 340",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое количество действующих контрактов зафиксировано за 2024 год (в контрактов)?",
+        "rephrase_overlap": 0.476,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L64-M1",
+        "q_type": "M",
+        "question": "Какова разность: действующие контракты за 2024 год минус действующие контракты за 2023 год? Дайте итоговое число.",
+        "expected": "2 478",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Чему равно количество действующих контрактов за 2024 год, уменьшенное на количество действующих контрактов за 2023 год? Укажите итоговое число.",
+        "rephrase_overlap": 0.366,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L64-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: тарифный план для приоритетных клиентов?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Включает ли отчёт сведения о тарифном плане для приоритетных клиентов?",
+        "rephrase_overlap": 0.402,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L64-L2",
+        "q_type": "L",
+        "question": "Какова величина: закрытые контракты за 2024 год (в контрактов)?",
+        "expected": "4 517",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое количество закрытых контрактов приходится на 2024 год (в контрактов)?",
+        "rephrase_overlap": 0.415,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L64-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: программа гарантированных компенсаций?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержит ли документ информацию о программе гарантированных компенсаций?",
+        "rephrase_overlap": 0.457,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L64-L3",
+        "q_type": "L",
+        "question": "Какова величина: действующие контракты за 2023 год (в контрактов)?",
+        "expected": "9 862",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое количество действующих контрактов (в контрактах) приходится на 2023 год?",
+        "rephrase_overlap": 0.363,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L64-M2",
+        "q_type": "M",
+        "question": "Какова сумма: действующие контракты за 2024 год плюс закрытые контракты за 2024 год? Дайте итоговое число.",
+        "expected": "16 857",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое итоговое число получится, если сложить суммы действующих и закрытых контрактов за 2024 год?",
+        "rephrase_overlap": 0.415,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 64000,
+    "blocklist": [
+      "контракт",
+      "сервис",
+      "приоритетных",
+      "компенсаций"
+    ]
+  },
+  "PDF-V2-L96": {
+    "file": "PDF-V2-L96.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L96-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "ИТ и цифровизация, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "ИТ и цифровизация",
+        "rephrased": "За какое подразделение корпорации и за какой год составлен данный отчёт?",
+        "rephrase_overlap": 0.73,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L96-L1",
+        "q_type": "L",
+        "question": "Какова величина: автоматизированные процессы за 2024 год?",
+        "expected": "347",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Каков показатель автоматизированных процессов за 2024 год?",
+        "rephrase_overlap": 0.493,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L96-M1",
+        "q_type": "M",
+        "question": "Какова разность: автоматизированные процессы за 2024 год минус автоматизированные процессы за 2023 год? Дайте итоговое число.",
+        "expected": "132",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какова разница между показателем автоматизированных процессов в 2024 году и аналогичным показателем за 2023 год? Дайте итоговое число.",
+        "rephrase_overlap": 0.485,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L96-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: нейросетевой ассистент сотрудников?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Есть ли в отчёте сведения о нейросетевом ассистенте сотрудников?",
+        "rephrase_overlap": 0.477,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L96-L2",
+        "q_type": "L",
+        "question": "Какова величина: внедрённые информационные системы за 2024 год?",
+        "expected": "214",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое количество внедрённых информационных систем было зафиксировано за 2024 год?",
+        "rephrase_overlap": 0.419,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L96-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: внутренний вычислительный центр?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержит ли документ сведения о внутреннем вычислительном центре?",
+        "rephrase_overlap": 0.47,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L96-L3",
+        "q_type": "L",
+        "question": "Какова величина: автоматизированные процессы за 2023 год?",
+        "expected": "215",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Каков показатель автоматизированных процессов за 2023 год?",
+        "rephrase_overlap": 0.493,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L96-M2",
+        "q_type": "M",
+        "question": "Какова сумма: автоматизированные процессы за 2024 год плюс внедрённые информационные системы за 2024 год? Дайте итоговое число.",
+        "expected": "561",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое итоговое число получится, если сложить автоматизированные процессы за 2024 год и внедрённые информационные системы за 2024 год?",
+        "rephrase_overlap": 0.607,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 96000,
+    "blocklist": [
+      "автоматизированные",
+      "процессы",
+      "цифровизации",
+      "информационные",
+      "нейросетевой",
+      "вычислительный"
+    ]
+  },
+  "PDF-V2-L128": {
+    "file": "PDF-V2-L128.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L128-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "Персонал, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "Персонал",
+        "rephrased": "За какое подразделение корпорации и за какой год составлен данный отчёт?",
+        "rephrase_overlap": 0.73,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L128-L1",
+        "q_type": "L",
+        "question": "Какова величина: затраты на персонал за 2024 год (в рублей)?",
+        "expected": "2 088 430 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какова сумма затрат на персонал за 2024 год (в рублей)?",
+        "rephrase_overlap": 0.652,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L128-M1",
+        "q_type": "M",
+        "question": "Какова разность: затраты на персонал за 2024 год минус затраты на персонал за 2023 год? Дайте итоговое число.",
+        "expected": "358 430 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое итоговое число получится, если из затрат на персонал за 2024 год вычесть затраты на персонал за 2023 год?",
+        "rephrase_overlap": 0.459,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L128-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: программа премирования топ-менеджмента?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Отражена ли в отчёте информация о программе премирования топ-менеджмента?",
+        "rephrase_overlap": 0.655,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L128-L2",
+        "q_type": "L",
+        "question": "Какова величина: бюджет подбора кадров за 2024 год (в рублей)?",
+        "expected": "125 600 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой размер бюджета на подбор персонала предусмотрен на 2024 год (в рублей)?",
+        "rephrase_overlap": 0.32,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L128-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: кадровый резерв второго поколения?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержит ли документ информацию о кадровом резерве второго поколения?",
+        "rephrase_overlap": 0.387,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L128-L3",
+        "q_type": "L",
+        "question": "Какова величина: затраты на персонал за 2023 год (в рублей)?",
+        "expected": "1 730 000 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какова сумма затрат на персонал за 2023 год (в рублях)?",
+        "rephrase_overlap": 0.557,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L128-M2",
+        "q_type": "M",
+        "question": "Какова сумма: затраты на персонал за 2024 год плюс бюджет подбора кадров за 2024 год? Дайте итоговое число.",
+        "expected": "2 214 030 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое итоговое число получится, если сложить затраты на персонал и бюджет на подбор кадров за 2024 год?",
+        "rephrase_overlap": 0.504,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 128000,
+    "blocklist": [
+      "персонал",
+      "подбора",
+      "кадров",
+      "премирования",
+      "резерв"
+    ]
+  },
+  "PDF-V2-L192": {
+    "file": "PDF-V2-L192.pdf",
+    "file_type": "pdf",
+    "auto": true,
+    "corpus": "v2",
+    "questions": [
+      {
+        "question_id": "PDF-V2-L192-G",
+        "q_type": "G",
+        "question": "Какое подразделение корпорации и за какой год покрывает данный отчёт?",
+        "expected": "Энергохозяйство, 2024",
+        "expected_type": "text",
+        "loc": "",
+        "division": "Энергохозяйство",
+        "rephrased": "К какому подразделению корпорации и за какой год относится данный отчёт?",
+        "rephrase_overlap": 0.585,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L192-L1",
+        "q_type": "L",
+        "question": "Какова величина: потребление электроэнергии за 2024 год (в кВт·ч)?",
+        "expected": "48 320 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Каков объём потребления электроэнергии за 2024 год в кВт·ч?",
+        "rephrase_overlap": 0.551,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L192-M1",
+        "q_type": "M",
+        "question": "Какова разность: потребление электроэнергии за 2024 год минус потребление электроэнергии за 2023 год? Дайте итоговое число.",
+        "expected": "4 140 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какова разность между потреблением электроэнергии за 2024 год и потреблением за 2023 год? Укажите итоговое число.",
+        "rephrase_overlap": 0.642,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L192-N1",
+        "q_type": "N",
+        "question": "Содержится ли в отчёте информация о: газовый хранилищный комплекс?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Есть ли в отчёте сведения о газовом хранилищном комплексе?",
+        "rephrase_overlap": 0.372,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L192-L2",
+        "q_type": "L",
+        "question": "Какова величина: поставка тепловой энергии за 2024 год (в кВт·ч)?",
+        "expected": "51 460 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какой объём поставки тепловой энергии за 2024 год (в кВт·ч)?",
+        "rephrase_overlap": 0.622,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L192-N2",
+        "q_type": "N",
+        "question": "Есть ли в документе сведения о: фонд инвестиций в возобновляемую энергетику?",
+        "expected": "отсутствует",
+        "expected_type": "none",
+        "loc": "",
+        "rephrased": "Содержатся ли в документе сведения о фонде инвестиций в возобновляемую энергетику?",
+        "rephrase_overlap": 0.736,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L192-L3",
+        "q_type": "L",
+        "question": "Какова величина: потребление электроэнергии за 2023 год (в кВт·ч)?",
+        "expected": "44 180 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое количество электроэнергии (в кВт·ч) было потреблено за 2023 год?",
+        "rephrase_overlap": 0.483,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      },
+      {
+        "question_id": "PDF-V2-L192-M2",
+        "q_type": "M",
+        "question": "Какова сумма: потребление электроэнергии за 2024 год плюс поставка тепловой энергии за 2024 год? Дайте итоговое число.",
+        "expected": "99 780 000",
+        "expected_type": "numeric",
+        "loc": "",
+        "rephrased": "Какое итоговое число получится, если сложить потребление электроэнергии за 2024 год и поставку тепловой энергии за 2024 год?",
+        "rephrase_overlap": 0.539,
+        "rephrase_model": "NESTLE/Qwen3.6-35b-a3B-fp8"
+      }
+    ],
+    "target_tokens": 192000,
+    "blocklist": [
+      "электроэнергии",
+      "тепловой энергии",
+      "энергохозяйство",
+      "газовый",
+      "возобновляемую"
+    ]
   }
 }

@@ -19,6 +19,7 @@ nohup.out
 # python generation/build_all.py). Ручные файлы добавляйте через
 # `git add -f ground_truth/docs/<имя>`.
 ground_truth/docs/PDF-S*.pdf
+ground_truth/docs/PDF-V2-*.pdf
 ground_truth/docs/XLSX-S*.xlsx
 
 # IDE

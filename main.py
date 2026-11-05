@@ -33,7 +33,12 @@ def main():
     ap.add_argument("--skip-preflight", action="store_true",
                     help="не запускать preflight-проверки")
     ap.add_argument("--files", nargs="*", default=None,
-                    help="id файлов (по умолчанию все)")
+                    help="id файлов (по умолчанию все выбранного корпуса)")
+    ap.add_argument("--corpus", default="v2", choices=["v1", "v2", "both"],
+                    help="корпус вопросов (по умолчанию v2; v1 — PDF-S1..S6)")
+    ap.add_argument("--rephrased", action="store_true",
+                    help="использовать перефразированные вопросы (2.4), "
+                         "если они есть в questions.db.json")
     ap.add_argument("--modes", nargs="*", default=None,
                     help="режимы (по умолчанию все три)")
     ap.add_argument("--workers", type=int, default=None,
@@ -46,6 +51,21 @@ def main():
         config.REPEATS = args.repeats
 
     db = json.loads(config.QUESTIONS_DB.read_text(encoding="utf-8"))
+    if args.corpus != "both":
+        db = {k: v for k, v in db.items()
+              if v.get("corpus", "v1") == args.corpus}
+    if args.rephrased:
+        n_rep, n_miss = 0, 0
+        for v in db.values():
+            for q in v["questions"]:
+                if q.get("rephrased"):
+                    q["question"] = q["rephrased"]
+                    n_rep += 1
+                else:
+                    n_miss += 1
+        print(f"Перефразированные вопросы: {n_rep} применено, "
+              f"{n_miss} без перефразы (оригинал). "
+              f"Собрать: python -m generation.build_rephrased --corpus {args.corpus}")
     files = args.files or (config.BENCH_FILES or list(db.keys()))
     modes = args.modes or list(config.MODES)
 

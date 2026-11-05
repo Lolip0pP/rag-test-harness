@@ -27,6 +27,9 @@ RERANK_MODEL = os.getenv("RERANK_MODEL")
 BEARER = os.getenv("BEARER")
 # Модель-судья; ОБЯЗАТЕЛЬНО должна отличаться от LLM (проверяет preflight)
 JUDGE_MODEL = os.getenv("JUDGE_MODEL") or LLM
+# Модель перефразирования вопросов (2.4); по умолчанию = JUDGE_MODEL,
+# должно отличаться от LLM (проверяет build_rephrased)
+REPHRASE_MODEL = os.getenv("REPHRASE_MODEL") or JUDGE_MODEL
 
 # Детерминированность LLM-запросов (D5)
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0"))

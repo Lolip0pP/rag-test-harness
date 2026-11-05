@@ -116,11 +116,15 @@ def main():
             fails += 1
             continue
         content = w.get("content") or ""
+        # Длинные числа из PDF обрезаются по строке («900\n000 000») —
+        # склеиваем для числового поиска (LLM при чтении такое «лечит»
+        # сама; _NUM_RE намеренно не склеивает по переносам)
+        content_num = re.sub(r"(?<=\d)\n(?=\d)", " ", content)
         content_norm = norm_text(content)
         for q in entry["questions"]:
             qid = q.get("question_id")
             try:
-                status, detail, _ = check_question(q, content_norm, content)
+                status, detail, _ = check_question(q, content_norm, content_num)
             except Exception as e:
                 status, detail = "FAIL", f"исключение: {e}"
             mark = {"ok": "OK", "ok-agg": "OK*", "skip": "—"}.get(status, "✘")
