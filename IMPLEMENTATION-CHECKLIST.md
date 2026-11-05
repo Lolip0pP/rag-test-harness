@@ -43,6 +43,8 @@
 - [x] 1.6 Коммит фазы 1
 - [x] 12.03.2026: `parse_number("0.874")` = 0.874 (десятичное, не тысячное: целая часть «0» никогда не тысячная); `_NUM_RE` не склеивает числа по переносу строк (таблицы); hermetic-токенайзер (`local_files_only`, env `ALLOW_TOKENIZER_DOWNLOAD=1` для скачивания); регрессионные тесты; полный `check_answerable` по корпусу — 0 FAIL
 - [x] 12.03.2026: **фикс измерения отказов и судьи**: `looks_abstain` по ФИНАЛЬНОМУ ответу (после последнего «Ответ:») + расширенные паттерны (отсутствует/отсутствуют, не удалось, нет данных…); `judge` — 3 ретраи с бэкоффом; `judge_reason` в CSV; warning «JUDGE-ERROR: N строк» в логе evaluate; ре-оценены все прогоны R0–R3 + сетка (R0: RAG 0.500→0.600/10 c abstain и т.д.); RUNS.md: R0–R3 ✔, добавлены G3r/G3v/G4v (лучший конфиг: CHUNK=10000, BM25=0 → 1.000)
+- [x] 2026-11-05: **BM25-диагностика**: `tools/bm25_probe.py` — покрытие токенов вопросов (OWUI case-sensitive: 29 % vs 53 % нормализованное); 5 «выпадений» G3r→G3v объяснены позициями чанков (BM25-токены проталкивали чужой чанк выше нужного); `chat_json` — терпимый разбор (модель дублирует JSON: «Extra data»); README: раздел «Диагностика BM25»; прогон F2 (repeats=3, c=2): full=1.000, hybrid=1.000
+- [x] 2026-11-05: 3.4 `context_hit` (эталон в извлечённом контексте: retrieval-провал vs ошибка генерации) + 4.2 парные сравнения (McNemar точный p + парный bootstrap CI, `pairwise_modes` в evaluate); 9 новых тестов, 43 всего — OK
 - [!] 1.7 Прогон R1 (смоук на пересобранном корпусе) + прогон `check_answerable`
 - [!] 1.8 Ручная разметка 50 пар, κ ≥ 0.7 (`tools/judge_audit.py`)
 
@@ -62,14 +64,14 @@
 - [ ] 3.1 `tools/find_max_context.py`: бинарный поиск max-промпта при c=1/2/4, TTFT → `limits.json`
 - [ ] 3.2 Режимы: `harness_*` (переименование), `vector_rerank`, `owui_native_full`, `owui_native_rag`, `tool_pandas`
 - [x] 3.3 `tools/grid_planner.py` (next/status/run/done по RUNS.md) + `tools/config_check.py` + `tools/run_configs.json` (сверка base+overrides с живым конфигом OpenWebUI) — сделано раньше плана, т.к. RUNS.md их использует
-- [ ] 3.4 Диагностические поля: `context_hit`, `ctx_tokens`, `n_chunks`, `chunk_positions`, `prompt_tokens`
+- [x] 3.4 Диагностические поля: `context_hit`, `ctx_tokens`, `n_chunks`, `chunk_positions`, `prompt_tokens`
 - [ ] 3.5 Коммит фазы 3
 - [!] 3.6 Прогон R3 (find_max_context) → limits.json
 - [!] 3.7 Прогон R4 (owui_native_* vs harness_*)
 
 ## Фаза 4 — статистика
 - [ ] 4.1 `main.py --repeats N` (дефолт 3), temperature=0 (+1 прогон 0.3)
-- [ ] 4.2 `evaluation/stats.py`: CI Уилсона, McNemar, парный bootstrap; сравнение режимов по ДИ
+- [x] 4.2 `evaluation/stats.py`: CI Уилсона, McNemar (точный p), парный bootstrap; `pairwise_modes` печатается в evaluate при ≥2 режимах; тесты
 - [ ] 4.3 Ячейки длина×категория×режим; оценка T
 - [ ] 4.4 p50/p95 латентности, prompt_tokens, error/timeout при c=1/2/4
 - [ ] 4.5 Коммит фазы 4

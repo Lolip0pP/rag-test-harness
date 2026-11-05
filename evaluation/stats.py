@@ -88,3 +88,83 @@ def summary_frame(df: pl.DataFrame) -> pl.DataFrame:
                 colname, [f"({x[0]:.3f}; {x[1]:.3f})" if x else ""
                           for x in vals]))
     return df2
+
+
+# ---------------------------------------------------------------------------
+# 4.2: парные сравнения режимов (McNemar + bootstrap)
+# ---------------------------------------------------------------------------
+
+def mcnemar(a: list, b: list) -> dict:
+    """Тест МакНемара для парных бинарных исходов (correct 0/1).
+
+    a, b — aligned-списки по одной и той же задаче (file, question, repeat).
+    Возвращает discordant-пары и двусторонний точный p (биномиальный,
+    H0: p=0.5) + хи-квадрат с коррекцией Йетса (ориентир)."""
+    n01 = sum(1 for x, y in zip(a, b) if x == 0 and y == 1)
+    n10 = sum(1 for x, y in zip(a, b) if x == 1 and y == 0)
+    n = n01 + n10
+    if n == 0:
+        return {"n_disc": 0, "n01": n01, "n10": n10,
+                "p_exact": None, "chi2": None}
+    from math import comb
+    k = min(n01, n10)
+    p = 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n
+    chi2 = (abs(n01 - n10) - 1) ** 2 / n
+    return {"n_disc": n, "n01": n01, "n10": n10,
+            "p_exact": round(min(1.0, p), 6), "chi2": round(chi2, 3)}
+
+
+def paired_bootstrap_diff(a: list, b: list, n_boot: int = 2000,
+                          seed: int = 42, ci: float = 0.95) -> dict:
+    """CI для разности долей (mean a − mean b) парным bootstrap'ом."""
+    n = len(a)
+    if n == 0:
+        return {"diff": None, "ci_lo": None, "ci_hi": None}
+    import random
+    rng = random.Random(seed)
+    d = [x - y for x, y in zip(a, b)]
+    diff = sum(d) / n
+    boots = []
+    for _ in range(n_boot):
+        idx = [rng.randrange(n) for _ in range(n)]
+        boots.append(sum(d[i] for i in idx) / n)
+    boots.sort()
+    lo = boots[max(0, int((1 - ci) / 2 * len(boots)))]
+    hi = boots[min(len(boots) - 1, int((1 + ci) / 2 * len(boots)) - 1)]
+    return {"diff": round(diff, 4), "ci_lo": round(lo, 4),
+            "ci_hi": round(hi, 4)}
+
+
+def pairwise_modes(df: pl.DataFrame) -> list:
+    """Парные сравнения всех режимов по correct (McNemar + bootstrap).
+
+    Пары выравниваются по (file_id, question_id, repeat); строки,
+    отсутствующие в одном из режимов, отбрасываются."""
+    modes = [str(m) for m, in
+             df.select("mode").unique().sort("mode").iter_rows()]
+    out = []
+    for i in range(len(modes)):
+        for j in range(i + 1, len(modes)):
+            ma, mb = modes[i], modes[j]
+            da = df.filter(pl.col("mode") == ma).select(
+                "file_id", "question_id", "repeat", "correct")
+            dbb = df.filter(pl.col("mode") == mb).select(
+                "file_id", "question_id", "repeat", "correct")
+            dd = da.join(dbb, on=["file_id", "question_id", "repeat"],
+                         suffix="_b")
+            pa = dd.get_column("correct").to_list()
+            pb = dd.get_column("correct_b").to_list()
+            a, b = [], []
+            for x, y in zip(pa, pb):
+                if x is None or y is None:
+                    continue
+                a.append(1 if x == 1 else 0)
+                b.append(1 if y == 1 else 0)
+            m = mcnemar(a, b)
+            bs = paired_bootstrap_diff(a, b)
+            out.append({"mode_a": ma, "mode_b": mb, "n_paired": len(a),
+                        **m,
+                        "diff_a_minus_b": bs["diff"],
+                        "diff_ci95": (f"({bs['ci_lo']}; {bs['ci_hi']})"
+                                      if bs["ci_lo"] is not None else "")})
+    return out

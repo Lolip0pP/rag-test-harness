@@ -14,6 +14,7 @@
 import argparse
 import json
 import logging
+import re
 import sys
 import threading
 import time
@@ -79,6 +80,24 @@ def _snippet(s: str, limit: int = 12000) -> str:
 
 def load_db() -> dict:
     return json.loads(QUESTIONS_DB.read_text(encoding="utf-8"))
+
+def _expected_in_context(q: dict, context: str) -> int:
+    """3.4: есть ли эталонный ответ в извлечённом контексте (0/1).
+
+    Диагностика «провал retrieval (context_hit=0) vs ошибка генерации»
+    (фаза 5.4). Числа сравниваются по цифрам, текст — по
+    нормализованной буквенно-цифровой последовательности."""
+    exp = str(q.get("expected") or "")
+    if not exp:
+        return 0
+    norm = lambda s: re.sub(r"[^\w]", "", s, flags=re.UNICODE).lower()
+    if norm(exp) and norm(exp) in norm(context or ""):
+        return 1
+    digits = re.sub(r"\D", "", exp)
+    if len(digits) >= 4 and digits in re.sub(r"\D", "", context or ""):
+        return 1
+    return 0
+
 
 def run(files: list, modes: list, workers: int = None) -> Path:
     db = load_db()
@@ -234,6 +253,9 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         rec["retrieval_ms"] = round(ctx["retrieval_ms"], 1)
         rec["n_chunks"] = ctx["n_chunks"]
         rec["chunk_positions"] = ctx.get("chunk_positions")
+        rec["context_hit"] = (
+            _expected_in_context(q, ctx["context"])
+            if q.get("expected") else None)
         rec["retrieval_distance"] = (
             round(ctx["distance"], 4)
             if ctx.get("distance") is not None else None)

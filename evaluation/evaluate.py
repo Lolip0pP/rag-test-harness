@@ -157,6 +157,12 @@ def evaluate(run_dir: Path, judge_workers: int = JUDGE_WORKERS) -> Path:
                     f"эвристике; детали в колонке judge_reason")
     else:
         log.info("Judge-ошибок нет — все вердикты получены")
+
+    # 4.2: парные сравнения режимов (McNemar + bootstrap)
+    if df.get_column("mode").unique().len() > 1:
+        pw = stats.pairwise_modes(df)
+        print("\n=== Парные сравнения режимов (McNemar + bootstrap) ===")
+        print(pl.DataFrame(pw))
     return csv_path
 
 

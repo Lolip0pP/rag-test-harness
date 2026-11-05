@@ -83,7 +83,12 @@ python main.py --workers 4 --repeats 3 --skip-preflight
 - `composite` (0–1) — вторичная, только по ok-строкам (0.5·exact +
   0.5·judge).
 - Диагностические: `ctx_tokens` (токены извлечённого текста),
-  `prompt_tokens` (usage), `n_chunks`, `chunk_positions`, `finish_reason`.
+  `prompt_tokens` (usage), `n_chunks`, `chunk_positions`, `finish_reason`,
+  `context_hit` (есть ли эталонный ответ в извлечённом контексте:
+  retrieval-провал vs ошибка генерации).
+- Парные сравнения режимов (при ≥2 режимах в прогоне): McNemar (точный p)
+  + парный bootstrap 95 % CI для разности accuracy — печатаются
+  `evaluate.py` и идут в JSON.
 
 Токены: `client/tokenizer.py` — каскад `chars_per_token` из `limits.json`
 (калибровка: `tools/calibrate_tokens.py`) → `transformers.AutoTokenizer`
@@ -97,6 +102,29 @@ python main.py --workers 4 --repeats 3 --skip-preflight
   отчёт по сетке RAG-настроек (фаза 5).
 - `python tools/config_check.py <RUN_ID>` — сверить текущий конфиг OpenWebUI
   с требованиями прогона из RUNS.md перед запуском.
+
+## Диагностика BM25 (гибридный поиск)
+
+OpenWebUI v0.11.4 строит BM25 «в лоб»:
+`BM25Okapi([t.split() for t in chunks])` — без lower, без удаления
+пунктуации, без стемминга, и BM25 требует точного совпадения токенов.
+На русском это почти не работает: измерено (`tools/bm25_probe.py`),
+покрытие уникальных токенов вопросов документом **case-sensitive как есть —
+29 %, при нормализации — 53 %**; остаток — «мёртвые» токены.
+
+Подтверждено прогонами (RUNS.md): при CHUNK=4000
+BM25=0.5 (G3r) — 0.600, чистый вектор BM25=0 (G3v) — 0.767,
+а **CHUNK=10000 + BM25=0 (G4v) — 1.000**, финальный прогон F2
+(repeats=3, c=2) — full=1.000 / hybrid=1.000.
+
+```bash
+python tools/bm25_probe.py            # покрытие по всему корпусу
+python tools/bm25_probe.py PDF-S5     # один файл
+```
+
+Вывод для эксплуатации: на русской документации `HYBRID_BM25_WEIGHT=0`
+(чистый вектор + реранкер) — рабочий режим; гибрид с BM25 0.5 работает
+против (см. 5 «выпадений» G3r→G3v в `chunk_positions`).
 
 ## Диагностика индексации
 

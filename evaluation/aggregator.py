@@ -19,7 +19,7 @@ COLUMNS = [
     "exact", "accuracy", "completeness", "no_halluc",
     "judge_verdict", "judge_reason", "verdict", "composite", "outcome", "correct",
     "latency_ms", "tokens_in", "tokens_out", "prompt_tokens",
-    "finish_reason", "status",
+    "finish_reason", "context_hit", "status",
 ]
 
 
@@ -65,6 +65,7 @@ def to_frame(rows: list) -> pl.DataFrame:
             "tokens_out": r.get("tokens_out"),
             "prompt_tokens": r.get("prompt_tokens", r.get("tokens_in")),
             "finish_reason": r.get("finish_reason"),
+            "context_hit": r.get("context_hit"),
             "status": r.get("status"),
         })
     return pl.DataFrame(recs, schema=COLUMNS)
