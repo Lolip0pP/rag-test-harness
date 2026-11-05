@@ -52,24 +52,32 @@ def _context_block(context: str) -> str:
 
 
 def judge(question: str, expected: str, answer: str,
-          context: str = "") -> dict:
-    """Возвращает {verdict, accuracy, reason} или {verdict: 'error', ...}."""
-    try:
-        res = chat_json(config.JUDGE_MODEL, PROMPT.format(
-            question=question,
-            expected=expected or "(нет эталона — оцени осмысленность)",
-            answer=answer or "(пусто)",
-            context_block=_context_block(context or ""),
-        ), system=SYSTEM)
-        v = str(res.get("verdict", "wrong")).strip().lower()
-        if v not in VERDICTS:
-            v = "wrong"
+          context: str = "", attempts: int = 3) -> dict:
+    """Возвращает {verdict, accuracy, reason} или {verdict: 'error', ...}.
+    Ретраи 1..attempts с бэкоффом: транзиентные таймауты/лимиты LiteLLM
+    не должны попадать в метрику как wrong (12.03.2026)."""
+    import time
+    last = "unknown"
+    for i in range(attempts):
         try:
-            acc = min(1.0, max(0.0, float(res.get("accuracy", 0))))
-        except (TypeError, ValueError):
-            acc = {"correct": 1.0, "partial": 0.5}.get(v, 0.0)
-        return {"verdict": v, "accuracy": acc,
-                "reason": str(res.get("reason", ""))[:300]}
-    except Exception as e:
-        return {"verdict": "error", "accuracy": 0,
-                "reason": f"{type(e).__name__}: {e}"[:200]}
+            res = chat_json(config.JUDGE_MODEL, PROMPT.format(
+                question=question,
+                expected=expected or "(нет эталона — оцени осмысленность)",
+                answer=answer or "(пусто)",
+                context_block=_context_block(context or ""),
+            ), system=SYSTEM)
+            v = str(res.get("verdict", "wrong")).strip().lower()
+            if v not in VERDICTS:
+                v = "wrong"
+            try:
+                acc = min(1.0, max(0.0, float(res.get("accuracy", 0))))
+            except (TypeError, ValueError):
+                acc = {"correct": 1.0, "partial": 0.5}.get(v, 0.0)
+            return {"verdict": v, "accuracy": acc,
+                    "reason": str(res.get("reason", ""))[:300]}
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+            if i < attempts - 1:
+                time.sleep(2 ** i * 2)
+    return {"verdict": "error", "accuracy": 0,
+            "reason": f"[после {attempts} попыток] {last}"[:300]}

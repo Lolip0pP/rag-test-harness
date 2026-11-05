@@ -150,6 +150,13 @@ def evaluate(run_dir: Path, judge_workers: int = JUDGE_WORKERS) -> Path:
     by_status = df.group_by("outcome").agg(pl.len().alias("n"))
     print("\n=== Исходы ===")
     print(by_status)
+    n_jerr = df.filter(pl.col("judge_verdict") == "error").height
+    if n_jerr:
+        log.warning(f"JUDGE-ERROR: {n_jerr}/{df.height} строк без вердикта "
+                    f"судьи (после ретраев) — классифицированы по "
+                    f"эвристике; детали в колонке judge_reason")
+    else:
+        log.info("Judge-ошибок нет — все вердикты получены")
     return csv_path
 
 

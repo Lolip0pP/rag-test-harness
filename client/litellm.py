@@ -50,12 +50,22 @@ def chat(model: str, prompt: str, system: str = None,
 
 
 def chat_json(model: str, prompt: str, system: str = None) -> dict:
-    """Chat-запрос с разбором JSON из ответа (терпимо к лишнему тексту)."""
+    """Chat-запрос с разбором JSON из ответа (терпимо к лишнему тексту).
+
+    Берёт ПЕРВОЕ валидное JSON-объект: модель иногда дублирует объект
+    или добавляет хвост («Extra data: line 2» — судья, 12.03.2026)."""
     text = chat(model, prompt, system=system)
-    m = re.search(r"\{.*\}", text, re.DOTALL)
-    if not m:
-        raise ValueError(f"JSON не найден в ответе модели: {text[:300]}")
-    return json.loads(m.group(0))
+    dec = json.JSONDecoder()
+    for i, ch in enumerate(text):
+        if ch != "{":
+            continue
+        try:
+            obj, _ = dec.raw_decode(text[i:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            return obj
+    raise ValueError(f"JSON не найден в ответе модели: {text[:300]}")
 
 
 def rerank(query: str, documents: list, top_n: int = None,

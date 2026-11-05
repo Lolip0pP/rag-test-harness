@@ -35,3 +35,4 @@ archive/
 # Windows: артефакт редиректа 2>nul в bash (резервное имя устройства)
 nul
 build_all.log
+*.log
