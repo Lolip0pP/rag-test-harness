@@ -12,7 +12,7 @@
 
 Запуск:
     python tools/check_answerable.py                 # все файлы
-    python tools/check_answerable.py --files XLSX-S2 PDF-S3
+    python tools/check_answerable.py --files PDF-S2 PDF-S3
     python tools/check_answerable.py --keep           # не удалять файлы после
 """
 import argparse

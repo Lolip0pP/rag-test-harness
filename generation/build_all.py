@@ -63,6 +63,10 @@ def main():
         print(f"{spec['id']:10s} {size_mb:8.2f} МБ  {path.stat().st_size//1024:7d} КБ"
               f"  {len(facts)} вопросов  ({time.time() - t0:.1f} с)")
 
+    # Убираем записи файлов, которых больше нет в ALL_SPECS
+    # (например, заархивированные XLSX-S*), чтобы БД не «воскресала»
+    known = {s["id"] for s in ALL_SPECS}
+    db = {k: v for k, v in db.items() if k in known}
     QUESTIONS_DB.write_text(
         json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
     total_q = sum(len(v["questions"]) for v in db.values())

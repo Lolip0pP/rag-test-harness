@@ -1,8 +1,8 @@
 """Диагностика индексации OpenWebUI: загрузить файл, поллить статус,
 видеть данные.error, при успехе — длину текста и число чанков.
 
-    python tools/diag_index.py ground_truth/docs/XLSX-S3.xlsx
-    python tools/diag_index.py ground_truth/docs/XLSX-S3.xlsx --keep
+    python tools/diag_index.py ground_truth/docs/PDF-S3.pdf
+    python tools/diag_index.py ground_truth/docs/PDF-S3.pdf --keep
     python tools/diag_index.py --clean            # удалить файлы харнесса
     python tools/diag_index.py --list             # что сейчас в хранилище
 

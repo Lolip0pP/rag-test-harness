@@ -6,7 +6,10 @@
 import re
 import unicodedata
 
-_NUM_RE = re.compile(r"-?\d[\d\s.,]*\d(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?")
+# Внутренние разделители числа — пробел/nbsp (разряды "89 345 670"),
+# но НЕ перевод строки: иначе табличные числа на соседних строках
+# ("2024\n0,874") склеиваются в одно огромное число.
+_NUM_RE = re.compile(r"-?\d[\d \u00a0.,]*\d(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?")
 
 
 def parse_number(s: str) -> float:
@@ -33,8 +36,10 @@ def parse_number(s: str) -> float:
         else:
             t = t.replace(",", "")
     elif has_dot:
-        if re.search(r"\.\d{3}$", t) and t.count(".") == 1 and len(t) > 4:
-            t = t.replace(".", "")  # '1.234' как тысячное
+        m = re.match(r"^(\d+)\.(\d+)$", t)
+        if (m and len(m.group(2)) == 3 and len(m.group(1)) in (1, 2, 3)
+                and len(t) > 4 and m.group(1) != "0"):
+            t = t.replace(".", "")  # '1.234' как тысячное (но '0.874' — десятичное)
     return float(t)
 
 

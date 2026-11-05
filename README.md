@@ -27,6 +27,20 @@ OpenWebUI (0.11.4):
 Документация процесса: `rag-harness-fix-plan.md` (план),
 `IMPLEMENTATION-CHECKLIST.md` (статус работ), `RUNS.md` (таблица прогонов).
 
+## Корпус
+
+**Только PDF-S1..S6** (157 страниц суммарно, 30 вопросов).
+
+XLSX-S1..S6 заархивированы (решение 12.03.2026): Office-пайплайн
+извлечения в OpenWebUI 0.11.4 требует spaCy-модель `en_core_web_sm`,
+которую контейнер докачивает с GitHub в runtime (нет интернета →
+индексация падает/висит), а большие XLSX упираются в `ulimit nofile`
+контейнера. Архив: файлы `archive/xlsx/`, вопросы
+`ground_truth/questions.db.json.xlsx-archived`, генератор — в
+`generation/spec_xlsx.py` + `xlsx_generator.py` (не включён в
+`ALL_SPECS`). Включение обратно: раскомментировать импорт в
+`generation/specs.py` + spaCy в образе + `--ulimit nofile=65536:65536`.
+
 ## Быстрый старт
 
 ```bash
@@ -39,13 +53,14 @@ copy .env.example .env        # и заполнить ключи (API_URL, BEARE
 python -c "import sys; sys.path.insert(0, '.'); from client.preflight import preflight; preflight()"
 
 # (Однократно) генерация тестовых документов + ground truth
+# Корпус: только PDF-S1..S6 (XLSX заархивированы, см. ниже)
 python -m generation.build_all
 
 # Полный прогон: все файлы из questions.db.json, все режимы
 python main.py
 
 # Варианты:
-python main.py --files PDF-S1 XLSX-S3     # только выбранные файлы
+python main.py --files PDF-S1 PDF-S3     # только выбранные файлы
 python main.py --modes rag_hybrid         # только выбранные режимы
 python main.py --workers 4 --repeats 3 --skip-preflight
 ```
@@ -59,7 +74,7 @@ python main.py --workers 4 --repeats 3 --skip-preflight
 ## Метрики
 
 - `outcome` — исход строки: `correct | wrong | abstain | error | timeout |
-out_of_context`.
+  out_of_context`.
 - `correct ∈ {0,1}` — бинарная метрика; `accuracy_all` — доля correct по
   ВСЕМ строкам (основная).
 - `answered_rate` — доля ответивших (correct + wrong);
@@ -118,7 +133,8 @@ client/    openwebui.py (files, retrieval, chat) · litellm.py (chat/judge/reran
 runner/    run.py — file × question × mode × repeat, отдельный чат на задачу
 evaluation/ exact_match · llm_judge · rubric (исходы) · stats (CI, сводка)
            aggregator (polars) · evaluate (конвейер)
-generation/ PDF (reportlab) / XLSX (openpyxl) + ground truth (questions.db.json)
+generation/ PDF (reportlab) + ground truth (questions.db.json);
+            XLSX-генератор заархивирован (см. «Корпус»)
 report/    report.py (HTML, plotly) · grid_report.py (кросс-ран, фаза 5)
 tools/     config_check · grid_planner · find_max_context · check_answerable · ...
 ```

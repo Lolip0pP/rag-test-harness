@@ -27,3 +27,11 @@ ground_truth/docs/XLSX-S*.xlsx
 
 # Аудит судьи (разметка прогонов)
 audit/audit_*.csv
+
+# Архив XLSX-корпуса (spaCy в OpenWebUI, решение 12.03.2026)
+archive/
+*.xlsx-archived
+
+# Windows: артефакт редиректа 2>nul в bash (резервное имя устройства)
+nul
+build_all.log

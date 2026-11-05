@@ -5,7 +5,7 @@ RAG-настройки OpenWebUI экзогенны: меняются вручн
 
 Запуск:
   python main.py                           # все файлы, все режимы
-  python main.py --files PDF-S1 XLSX-S1    # только выбранные
+  python main.py --files PDF-S1 PDF-S3     # только выбранные
   python main.py --modes rag_hybrid        # только выбранные режимы
   python main.py --repeats 3               # повторов на задачу
 """

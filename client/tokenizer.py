@@ -35,8 +35,15 @@ def _auto_tokenizer():
         # LLM вида "NESTLE/Qwen3.8-27B-FP8" -> базовый tokenizer Qwen3
         m = re.search(r"qwen(\d)", (config.LLM or ""), re.IGNORECASE)
         name = f"Qwen/Qwen{m.group(1)}-32B" if m else "Qwen/Qwen2.5-7B"
-        _th = AutoTokenizer.from_pretrained(name, trust_remote_code=True)
-        log.info("tokenizer: AutoTokenizer %s", name)
+        # Hermetic: сначала только локальный кэш; скачивание — только явно
+        # (env ALLOW_TOKENIZER_DOWNLOAD=1), иначе первый запуск при плохом
+        # доступе к HF вешает тесты/прогоны на десятки секунд.
+        # Однократная предзагрузка в кэш:
+        #   python -c "from transformers import AutoTokenizer; AutoTokenizer.from_pretrained('Qwen/Qwen3-32B')"
+        allow_net = os.getenv("ALLOW_TOKENIZER_DOWNLOAD") == "1"
+        _th = AutoTokenizer.from_pretrained(
+            name, trust_remote_code=True, local_files_only=not allow_net)
+        log.info("tokenizer: AutoTokenizer %s (local)", name)
     except Exception as e:
         log.warning("AutoTokenizer недоступен (%s) — chars/токен из limits/fallback",
                     e)

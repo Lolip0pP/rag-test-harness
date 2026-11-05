@@ -1,6 +1,8 @@
 import unittest
 
-from evaluation.exact_match import exact, match_numeric, match_text
+from evaluation.exact_match import (exact, extract_numbers,  # noqa: E402
+                                    match_numeric, match_text,
+                                    parse_number)
 
 
 class TestNumericFinalNumber(unittest.TestCase):
@@ -53,6 +55,27 @@ class TestTextNegationAndEnumeration(unittest.TestCase):
     def test_plain_match(self):
         self.assertEqual(match_text("LGT-04", "Код — LGT-04."), 1)
         self.assertEqual(match_text("LGT-04", "Код другой: PRD-11"), 0)
+
+
+class TestNumberParsing(unittest.TestCase):
+    def test_zero_point_is_decimal(self):
+        # '0.874' — десятичное, НЕ тысячное (12.03.2026, PDF-S6-F1)
+        self.assertAlmostEqual(parse_number("0.874"), 0.874)
+        self.assertAlmostEqual(parse_number("0,874"), 0.874)
+        self.assertAlmostEqual(parse_number("1.234"), 1234)  # тысячное
+
+    def test_numbers_do_not_span_lines(self):
+        # табличные числа на соседних строках не склеиваются
+        # (12.03.2026, PDF-S6: "2024\n0,874" -> два числа)
+        nums = extract_numbers("итого 2024\n0,874\n2023")
+        self.assertIn(2024, nums)
+        self.assertAlmostEqual(nums[1], 0.874)
+        self.assertIn(2023, nums)
+        self.assertEqual(len(nums), 3)
+
+    def test_space_thousands(self):
+        self.assertAlmostEqual(extract_numbers("89 345 670 руб.")[-1],
+                               89345670)
 
 
 if __name__ == "__main__":
