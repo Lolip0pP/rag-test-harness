@@ -36,3 +36,6 @@ archive/
 nul
 build_all.log
 *.log
+
+# Сгенерированные отчёты (python report/architect_report.py ...)
+results/architect_report.html
