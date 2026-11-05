@@ -54,6 +54,7 @@ def main():
     if args.corpus != "both":
         db = {k: v for k, v in db.items()
               if v.get("corpus", "v1") == args.corpus}
+    extra_meta = {"questions_rephrased": bool(args.rephrased)}
     if args.rephrased:
         n_rep, n_miss = 0, 0
         for v in db.values():
@@ -63,6 +64,7 @@ def main():
                     n_rep += 1
                 else:
                     n_miss += 1
+        extra_meta.update(rephrased_applied=n_rep, rephrased_missing=n_miss)
         print(f"Перефразированные вопросы: {n_rep} применено, "
               f"{n_miss} без перефразы (оригинал). "
               f"Собрать: python -m generation.build_rephrased --corpus {args.corpus}")
@@ -81,7 +83,7 @@ def main():
     print("=" * 60)
     print(f"ПРОГОН: {len(files)} файлов × {len(modes)} режимов")
     print("=" * 60)
-    run_dir = run_tests(files, modes, args.workers)
+    run_dir = run_tests(files, modes, args.workers, extra_meta=extra_meta)
 
     print("=" * 60)
     print("ОЦЕНКА (exact + LLM-judge + rubric)")

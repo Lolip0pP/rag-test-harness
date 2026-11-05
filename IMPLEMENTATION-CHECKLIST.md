@@ -47,6 +47,7 @@
 - [x] 2026-11-05: 3.4 `context_hit` (эталон в извлечённом контексте: retrieval-провал vs ошибка генерации) + 4.2 парные сравнения (McNemar точный p + парный bootstrap CI, `pairwise_modes` в evaluate); 9 новых тестов, 43 всего — OK
 - [x] 2026-11-05: 3.1 `tools/find_max_context.py` — бинарный поиск max-промпта (probe «повтори число», max_tokens=2048 для thinking-модели), пишет `limits.json` (t_limit_tokens + chars_per_token из usage); 5.1/5.3/5.4/5.7 `report/architect_report.py` — кросс-ран отчёт: резюме+3 числа с ДИ, сводка accuracy_all/answered/given_answered, парные McNemar/bootstrap, разбор провалов (retrieval/генерация/инфраструктура по context_hit, с пометкой для старых прогонов), шапка с конфигом OpenWebUI из run_meta + git sha
 - [x] 1.7 Прогон R1 (смоук на пересобранном корпусе) + прогон `check_answerable`
+- [x] 2026-11-05: **фикс «тихого» rephrased-прогона и судейского шума**: run_meta.json теперь хранит `questions_rephrased`/`rephrased_applied`/`rephrased_missing` + `git_sha`/`git_dirty` (раньше прогон 170021 запустился БЕЗ `--rephrased` и это было незаметно); промпт судьи: обязательные проверки «ПЕРЕД вердиктом» (отказ→abstain даже с частичными данными; пересчитать суммы/разности; точное совпадение → не wrong); `looks_abstain`: паттерны «невозможно (точно) определить/установить/ответить», «не могу указать»; A/A-прогон 164924 vs 170021 показал переключение 3/16 вердиктов → ре-оценка обоих прогонов новым промптом
 - [!] 1.8 Ручная разметка 50 пар, κ ≥ 0.7 (`tools/judge_audit.py`)
 
 ## Фаза 2 — корпус v2

@@ -15,6 +15,7 @@ import argparse
 import json
 import logging
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -99,7 +100,8 @@ def _expected_in_context(q: dict, context: str) -> int:
     return 0
 
 
-def run(files: list, modes: list, workers: int = None) -> Path:
+def run(files: list, modes: list, workers: int = None,
+        extra_meta: dict = None) -> Path:
     db = load_db()
     missing = [f for f in files if f not in db]
     if missing:
@@ -119,10 +121,23 @@ def run(files: list, modes: list, workers: int = None) -> Path:
         log.warning("limits.json не найден — CONTEXT_LIMIT_TOKENS="
                     f"{CONTEXT_LIMIT_TOKENS} дефолтный/из env; "
                     "запустите tools/find_max_context.py (фаза 3.1)")
-    (run_dir / "run_meta.json").write_text(json.dumps(
-        {"run_id": run_dir.name, "ts": ts, "files": files, "modes": modes,
-         "workers": workers,
-         # RAG-настройки экзогенны: харнесс не передаёт их в запрос;
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True, text=True, timeout=10).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True, text=True, timeout=10).stdout.strip() != ""
+        git_meta = {"git_sha": sha, "git_dirty": dirty}
+    except Exception:
+        git_meta = {"git_sha": None}
+    meta = {
+        "run_id": run_dir.name, "ts": ts, "files": files, "modes": modes,
+        "workers": workers,
+        **git_meta,
+        # RAG-настройки экзогенны: харнесс не передаёт их в запрос;
          # фактическая конфигурация сервера зафиксирована ниже
          "rag_settings": "exogenous (OpenWebUI UI; см. RUNS.md)",
          "vector_rerank": VECTOR_RERANK,
@@ -133,8 +148,11 @@ def run(files: list, modes: list, workers: int = None) -> Path:
          "request_timeout_s": config.REQUEST_TIMEOUT_S,
          "index_timeout_s": INDEX_TIMEOUT_S,
          "context_limit_tokens": CONTEXT_LIMIT_TOKENS,
-         "owui_retrieval_config": ow.retrieval_config()},
-        ensure_ascii=False, indent=2), encoding="utf-8")
+         "owui_retrieval_config": ow.retrieval_config()}
+    if extra_meta:
+        meta.update(extra_meta)
+    (run_dir / "run_meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     lock = threading.Lock()
     done = {"n": 0}
     total = sum(len(db[f]["questions"]) for f in files) * len(modes)
