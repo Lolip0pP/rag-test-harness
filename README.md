@@ -29,10 +29,11 @@ OpenWebUI (0.11.4):
 
 ## Корпус
 
-**v1: PDF-S1..S6** (157 страниц суммарно, 30 вопросов) — исходный
-корпус; прогоны R0–R3, G-сетка, F1–F2.
+**v1: PDF-S1..S6** (157 страниц суммарно, 30 вопросов) — **архивный**
+корпус (прогоны R0–R3, G-сетка, F1–F2; `--corpus v1`).
 
-**v2: PDF-V2-L02..L192** (8 файлов, 64 вопроса, фаза 2):
+**v2: PDF-V2-L02..L192** (8 файлов, 64 вопроса, фаза 2) — **актуальный**
+(дефолт `main.py`):
 - длина развёрнута 2k → 192k токенов (файл ≈ N токенов, ±3 %);
 - факты в позициях 0.10…0.90 (глубина иглы), в прозе и в таблице;
 - категории: G (глобальная), L ×3 (L3 — с дистрактором-аналогом:
@@ -43,11 +44,13 @@ OpenWebUI (0.11.4):
 - перефразированные вопросы (2.4, JUDGE_MODEL) — `q["rephrased"]` +
   `rephrase_overlap` в БД.
 
-Сборка: `python -m generation.build_all --corpus v2` (по умолчанию v1),
-автопроверка: `python tools/verify_v2.py`. Проходы: `python main.py`
-(дефолт — v2), `--corpus v1` для старого корпуса, `--rephrased` —
-перефразы. Пересборка перефраз: `python -m generation.build_rephrased
---corpus v2` (модель: `REPHRASE_MODEL`, по умолчанию JUDGE_MODEL).
+Сборка: `python -m generation.build_all --corpus v1|v2|both`
+(дефолт `--corpus` в build_all — v1; v2 уже собран и закоммичен в
+`questions.db.json`). Автопроверка: `python tools/verify_v2.py`.
+Проходы: `python main.py` (дефолт — **v2**), `--corpus v1` — старый
+корпус, `--rephrased` — перефразы. Пересборка перефраз:
+`python -m generation.build_rephrased --corpus v2` (модель:
+`REPHRASE_MODEL`, по умолчанию JUDGE_MODEL).
 
 XLSX-S1..S6 заархивированы (решение 12.03.2026): Office-пайплайн
 извлечения в OpenWebUI 0.11.4 требует spaCy-модель `en_core_web_sm`,

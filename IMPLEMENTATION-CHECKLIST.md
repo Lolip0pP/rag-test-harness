@@ -59,7 +59,8 @@
 - [=] 2.6 Картинки/multimodal в v2 не используются (в v1 остались схемы legacy); DOCX — вне рамок (решение PDF-only)
 - [=] 2.7 XLSX: точечные по строке + агрегации (A); режим `tool_pandas` — заархивировано (корпус PDF-only, 12.03.2026)
 - [x] 2.8 Коммит фазы 2; автопроверка `tools/verify_v2.py` — 8/8 OK, 58 unit-тестов — OK; live: `check_answerable` на L02+L32 — 0 FAIL (фикс: PDF обрывает длинные числа по строке «900\n000 000» — склейка в чекере); M-абзацы без расчётных значений (multi-hop не редуцируется в single-hop)
-- [x] 2.9 Прогон R2 (смоук корпуса v2)
+- [x] 2.9 Прогон R2 (смоук корпуса v2) — R2v2 = run_20261105_164924 ✔ (full=1.000, vector=0.875, hybrid=0.8125, 0 wrong; провалы — табличный чанк L32@0.50, ch=0). A/A-повтор (170021, без `--rephrased`) зафиксировал судейский шум 3/16 вердиктов → фикс промпта судьи + re-оценка
+- [!] 2.10 Прогоны v2 (ваше): R2v2r (`--rephrased`), R3v2 (полный), R4v2, R5v2 — см. RUNS.md «Корпус v2»
 
 ## Фаза 3 — верность пайплайна
 - [x] 3.0 `retrieval_query_doc`: только collection_name + query (экзогенные настройки); preflight сверяет режим vs серверный конфиг
@@ -67,7 +68,7 @@
 - [ ] 3.2 Режимы: `harness_*` (переименование), `vector_rerank`, `owui_native_full`, `owui_native_rag`, `tool_pandas`
 - [x] 3.3 `tools/grid_planner.py` (next/status/run/done по RUNS.md) + `tools/config_check.py` + `tools/run_configs.json` (сверка base+overrides с живым конфигом OpenWebUI) — сделано раньше плана, т.к. RUNS.md их использует
 - [x] 3.4 Диагностические поля: `context_hit`, `ctx_tokens`, `n_chunks`, `chunk_positions`, `prompt_tokens`
-- [ ] 3.5 Коммит фазы 3
+- [=] 3.5 Коммит фазы 3 — код в рабочих коммитах (см. git log); отдельный фаза-коммит не делался
 - [x] 3.6 find_max_context: t_limit_tokens=295875 (проб на ~197k prompt_tokens прошёл; chars_per_token отклонён — синтетика)
 - [!] 3.7 Прогон R4 (owui_native_* vs harness_*)
 
@@ -76,7 +77,7 @@
 - [x] 4.2 `evaluation/stats.py`: CI Уилсона, McNemar (точный p), парный bootstrap; `pairwise_modes` печатается в evaluate при ≥2 режимах; тесты
 - [ ] 4.3 Ячейки длина×категория×режим; оценка T
 - [ ] 4.4 p50/p95 латентности, prompt_tokens, error/timeout при c=1/2/4
-- [ ] 4.5 Коммит фазы 4
+- [=] 4.5 Коммит фазы 4 — код в рабочих коммитах (см. git log); остаток: 4.3/4.4
 - [x] 4.6 Прогон F2 FINAL (repeats=3, c=2): full=1.000 / hybrid=1.000 (90+90 строк, 0 провалов)
 
 ## Фаза 5 — отчёт для архитектора
@@ -87,7 +88,7 @@
 - [x] 5.5 `report/grid_report.py`: кросс-ран отчёт по сетке (по run_meta.owui_retrieval_config) — таблица grid_summary.csv + HTML; проверен на псевдо-сетке из selftest
 - [ ] 5.6 Раздел «Таблицы и агрегации»: vs tool_pandas
 - [x] 5.7 Шапка: конфиг OpenWebUI, версия, git sha, seed, дата
-- [ ] 5.8 Коммит фазы 5
+- [=] 5.8 Коммит фазы 5 — код в рабочих коммитах; остаток: 5.2/5.6
 
 ## Фаза 6 — внедрение (после данных)
 - [ ] 6.1 Ветка: проверка per-file `context="full"` в коде 0.11.4

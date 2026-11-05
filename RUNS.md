@@ -1,12 +1,16 @@
 # Таблица прогонов (заполняет пользователь)
 
-**Корпус v1: PDF-S1..S6 (157 стр., 30 вопросов)** — в таблице ниже (R0–R3,
-сетка G1–G12, F1–F3). Проходы v1 теперь явно: `--corpus v1`
-(дефолт main.py — v2!).
+**Актуальный корпус — v2: PDF-V2-L02..L192 (8 файлов, 64 вопроса)**, фаза 2:
+длина 2k…192k токенов, категории G/L/M/N, глубина иглы 0.1–0.9, N-вопросы —
+темы гарантированно отсутствуют (ожидается abstain). Активные прогоны:
+R2v2 → R2v2r → R3v2 → R4v2 → R5v2 (таблица «Корпус v2» ниже).
+`main.py` по умолчанию работает на v2.
 
-**Корпус v2: PDF-V2-L02..L192 (8 файлов, 64 вопроса)** — фаза 2, длина
-2k…192k токенов, категории G/L/M/N, глубина иглы 0.1–0.9, N-вопросы —
-темы гарантированно отсутствуют (ожидается abstain). Таблица ниже.
+**Корпус v1: PDF-S1..S6 (157 стр., 30 вопросов)** — **архивный**;
+результаты R0–R3, G-сетки, F1–F2 в таблице ниже (для воспроизведения —
+`--corpus v1`). Ключевые выводы по v1: BM25=0 + CHUNK=10000 → 1.000 (G4v, F2);
+BM25=0.5 токсичен для русского (README «Диагностика BM25»).
+
 XLSX-S1..S6 заархивированы (12.03.2026): пайплайн Office-извлечения в
 OpenWebUI требует spaCy-модели, которую контейнер не может докачать,
 и упирается в ulimit. Файлы: `archive/xlsx/`, БД:
@@ -18,8 +22,14 @@ OpenWebUI требует spaCy-модели, которую контейнер �
 После смены настроек — повторить `config_check` (всё зелёное), затем запустить команду.
 Харнесс сам снимает фактический конфиг в `run_meta.json` (поле `owui_retrieval_config`).
 
-**Базовый снимок сервера (11.03.2026):** CHUNK_SIZE=2000, CHUNK_OVERLAP=200, TOP_K=20,
-TOP_K_RERANKER=6, RELEVANCE_THRESHOLD=0.0, ENABLE_RAG_HYBRID_SEARCH=on, HYBRID_BM25_WEIGHT=0.5,
+**Текущий рабочий конфиг (v2-прогоны, как в G4v):** CHUNK_SIZE=10000,
+CHUNK_OVERLAP=200, TOP_K=20, TOP_K_RERANKER=6, RELEVANCE_THRESHOLD=0.0,
+ENABLE_RAG_HYBRID_SEARCH=on, **HYBRID_BM25_WEIGHT=0**,
+RAG_FULL_CONTEXT=off, RERANK=external Nestle/qwen-rerank-06.
+
+Базовый снимок сервера (11.03.2026, стартовая точка v1-сетки):
+CHUNK_SIZE=2000, CHUNK_OVERLAP=200, TOP_K=20, TOP_K_RERANKER=6,
+RELEVANCE_THRESHOLD=0.0, ENABLE_RAG_HYBRID_SEARCH=on, HYBRID_BM25_WEIGHT=0.5,
 RAG_FULL_CONTEXT=off, RERANK=external Nestle/qwen-rerank-06, TEXT_SPLITTER=default.
 
 ## Как работать
@@ -32,7 +42,7 @@ RAG_FULL_CONTEXT=off, RERANK=external Nestle/qwen-rerank-06, TEXT_SPLITTER=defau
 5. `python tools/grid_planner.py next` → следующий прогон в очереди.
 6. Кросс-рановый отчёт по сетке: `python report/grid_report.py <run_dir> <run_dir> ...`.
 
-Оценка прогона: 30 вопросов × режимы × 1 повтор ≈ 90 ответов; с `--workers 4`
+Оценка прогона (v1): 30 вопросов × режимы × 1 повтор ≈ 90 ответов; с `--workers 4`
 прогон ~10–20 минут (индексация 6 PDF ~1–2 минуты).
 
 ## Прогоны
@@ -61,8 +71,8 @@ RAG_FULL_CONTEXT=off, RERANK=external Nestle/qwen-rerank-06, TEXT_SPLITTER=defau
 | G12 | Псевдо-full: CHUNK_SIZE=4000, TOP_K=8, TOP_K_RERANKER=8                               | CHUNK_SIZE=4000, CHUNK_OVERLAP=400, TOP_K=8, TOP_K_RERANKER=8                                              | `python main.py --modes full_context rag_hybrid`                                                                                                                           | ☐           |                             |                                                                               |
 | R4  | Native vs harness (фаза 3.2)                                                            | по базовому                                                                                      | `python main.py --modes harness_full harness_hybrid owui_native_full owui_native_rag`                                                                                      | ☐           |                             |                                                                               |
 | F1  | FINAL: базовый конфиг, repeats=3, c=1                                          | — (текущие)                                                                                        | `python main.py --repeats 3 --workers 1`                                                                                                                                   | ☐           |                             |                                                                               |
-| F2  | FINAL: лучший RAG-конфиг, repeats=3, c=2                                        | как в G10                                                                                              | `python main.py --repeats 3 --workers 2`                                                                                                                                   | ✔           | results\run_20261105_133256 | acc full=1.000, hybrid=1.000 (90+90, 0 abstain, 0 wrong)                      |
-| F3  | FINAL: лучший RAG-конфиг, c=4 (операционные метрики)         | как в G10                                                                                              | `python main.py --repeats 1 --workers 4`                                                                                                                                   | ☐           |                             |                                                                               |
+| F2  | FINAL: лучший RAG-конфиг, repeats=3, c=2                                        | как в **G4v** (= текущий рабочий; G10 не заполнялся)                                                    | `python main.py --repeats 3 --workers 2`                                                                                                                                   | ✔           | results\run_20261105_133256 | acc full=1.000, hybrid=1.000 (90+90, 0 abstain, 0 wrong)                      |
+| F3  | FINAL: лучший RAG-конфиг, c=4 (операционные метрики)         | как в **G4v**                                                                                           | `python main.py --repeats 1 --workers 4`                                                                                                                                   | ☐           |                             |                                                                               |
 
 Статусы: ☐ не начат · ▶ идёт · ✔ готов · ✖ сбой (причина в заметках).
 
