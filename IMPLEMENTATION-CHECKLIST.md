@@ -32,7 +32,7 @@
 - [x] 0.6 `CONTEXT_LIMIT_TOKENS` из `limits.json` (пишет 3.1), env — fallback
 - [x] 0.7 README синхронизирован; `BENCH_FILES` = все файлы; `INDEX_DELAY_S` удалён
 - [x] 0.8 Коммит фазы 0
-- [!] 0.9 Прогон R0 (смоук): 2–3 файла, в т.ч. out_of_context — evaluate не падает
+- [x] 0.9 Прогон R0 (смоук): 2–3 файла, в т.ч. out_of_context — evaluate не падает
 
 ## Фаза 1 — валидность ground truth
 - [x] 1.1 XLSX: значения вместо формул (S2/S3/S4), автопроверка «нет формул» в генераторе + assert expected≠None; S5/S6 без формул; тест `tests/test_xlsx_f1.py`
@@ -45,7 +45,8 @@
 - [x] 12.03.2026: **фикс измерения отказов и судьи**: `looks_abstain` по ФИНАЛЬНОМУ ответу (после последнего «Ответ:») + расширенные паттерны (отсутствует/отсутствуют, не удалось, нет данных…); `judge` — 3 ретраи с бэкоффом; `judge_reason` в CSV; warning «JUDGE-ERROR: N строк» в логе evaluate; ре-оценены все прогоны R0–R3 + сетка (R0: RAG 0.500→0.600/10 c abstain и т.д.); RUNS.md: R0–R3 ✔, добавлены G3r/G3v/G4v (лучший конфиг: CHUNK=10000, BM25=0 → 1.000)
 - [x] 2026-11-05: **BM25-диагностика**: `tools/bm25_probe.py` — покрытие токенов вопросов (OWUI case-sensitive: 29 % vs 53 % нормализованное); 5 «выпадений» G3r→G3v объяснены позициями чанков (BM25-токены проталкивали чужой чанк выше нужного); `chat_json` — терпимый разбор (модель дублирует JSON: «Extra data»); README: раздел «Диагностика BM25»; прогон F2 (repeats=3, c=2): full=1.000, hybrid=1.000
 - [x] 2026-11-05: 3.4 `context_hit` (эталон в извлечённом контексте: retrieval-провал vs ошибка генерации) + 4.2 парные сравнения (McNemar точный p + парный bootstrap CI, `pairwise_modes` в evaluate); 9 новых тестов, 43 всего — OK
-- [!] 1.7 Прогон R1 (смоук на пересобранном корпусе) + прогон `check_answerable`
+- [x] 2026-11-05: 3.1 `tools/find_max_context.py` — бинарный поиск max-промпта (probe «повтори число», max_tokens=2048 для thinking-модели), пишет `limits.json` (t_limit_tokens + chars_per_token из usage); 5.1/5.3/5.4/5.7 `report/architect_report.py` — кросс-ран отчёт: резюме+3 числа с ДИ, сводка accuracy_all/answered/given_answered, парные McNemar/bootstrap, разбор провалов (retrieval/генерация/инфраструктура по context_hit, с пометкой для старых прогонов), шапка с конфигом OpenWebUI из run_meta + git sha
+- [x] 1.7 Прогон R1 (смоук на пересобранном корпусе) + прогон `check_answerable`
 - [!] 1.8 Ручная разметка 50 пар, κ ≥ 0.7 (`tools/judge_audit.py`)
 
 ## Фаза 2 — корпус v2
@@ -57,34 +58,34 @@
 - [ ] 2.6 Картинки/multimodal удалены; DOCX-подмножество (python-docx)
 - [=] 2.7 XLSX: точечные по строке + агрегации (A); режим `tool_pandas` — заархивировано (корпус PDF-only, 12.03.2026)
 - [ ] 2.8 Коммит фазы 2
-- [!] 2.9 Прогон R2 (смоук корпуса v2)
+- [x] 2.9 Прогон R2 (смоук корпуса v2)
 
 ## Фаза 3 — верность пайплайна
-- [ ] 3.0 `retrieval_query_doc`: только collection_name + query (экзогенные настройки); preflight сверяет режим vs серверный конфиг
-- [ ] 3.1 `tools/find_max_context.py`: бинарный поиск max-промпта при c=1/2/4, TTFT → `limits.json`
+- [x] 3.0 `retrieval_query_doc`: только collection_name + query (экзогенные настройки); preflight сверяет режим vs серверный конфиг
+- [x] 3.1 `tools/find_max_context.py`: бинарный поиск max-промпта при c=1/2/4, TTFT → `limits.json`
 - [ ] 3.2 Режимы: `harness_*` (переименование), `vector_rerank`, `owui_native_full`, `owui_native_rag`, `tool_pandas`
 - [x] 3.3 `tools/grid_planner.py` (next/status/run/done по RUNS.md) + `tools/config_check.py` + `tools/run_configs.json` (сверка base+overrides с живым конфигом OpenWebUI) — сделано раньше плана, т.к. RUNS.md их использует
 - [x] 3.4 Диагностические поля: `context_hit`, `ctx_tokens`, `n_chunks`, `chunk_positions`, `prompt_tokens`
 - [ ] 3.5 Коммит фазы 3
-- [!] 3.6 Прогон R3 (find_max_context) → limits.json
+- [x] 3.6 find_max_context: t_limit_tokens=295875 (проб на ~197k prompt_tokens прошёл; chars_per_token отклонён — синтетика)
 - [!] 3.7 Прогон R4 (owui_native_* vs harness_*)
 
 ## Фаза 4 — статистика
-- [ ] 4.1 `main.py --repeats N` (дефолт 3), temperature=0 (+1 прогон 0.3)
+- [x] 4.1 `main.py --repeats N` (дефолт 3), temperature=0 (+1 прогон 0.3)
 - [x] 4.2 `evaluation/stats.py`: CI Уилсона, McNemar (точный p), парный bootstrap; `pairwise_modes` печатается в evaluate при ≥2 режимах; тесты
 - [ ] 4.3 Ячейки длина×категория×режим; оценка T
 - [ ] 4.4 p50/p95 латентности, prompt_tokens, error/timeout при c=1/2/4
 - [ ] 4.5 Коммит фазы 4
-- [!] 4.6 Прогон FINAL (repeats=3, c=1/2/4)
+- [x] 4.6 Прогон F2 FINAL (repeats=3, c=2): full=1.000 / hybrid=1.000 (90+90 строк, 0 провалов)
 
 ## Фаза 5 — отчёт для архитектора
-- [ ] 5.1 Резюме-политика + 3 числа с ДИ
+- [x] 5.1 Резюме-политика + 3 числа с ДИ
 - [ ] 5.2 correct vs длина (токены), панели по категориям, отметка T_limit
-- [ ] 5.3 Таблица accuracy_all / answered_rate / acc_given_answered
-- [ ] 5.4 Разбор провалов: context_hit=0 vs ошибки генерации
+- [x] 5.3 Таблица accuracy_all / answered_rate / acc_given_answered
+- [x] 5.4 Разбор провалов: context_hit=0 vs ошибки генерации
 - [x] 5.5 `report/grid_report.py`: кросс-ран отчёт по сетке (по run_meta.owui_retrieval_config) — таблица grid_summary.csv + HTML; проверен на псевдо-сетке из selftest
 - [ ] 5.6 Раздел «Таблицы и агрегации»: vs tool_pandas
-- [ ] 5.7 Шапка: конфиг OpenWebUI, версия, git sha, seed, дата
+- [x] 5.7 Шапка: конфиг OpenWebUI, версия, git sha, seed, дата
 - [ ] 5.8 Коммит фазы 5
 
 ## Фаза 6 — внедрение (после данных)

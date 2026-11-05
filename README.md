@@ -91,17 +91,28 @@ python main.py --workers 4 --repeats 3 --skip-preflight
   `evaluate.py` и идут в JSON.
 
 Токены: `client/tokenizer.py` — каскад `chars_per_token` из `limits.json`
-(калибровка: `tools/calibrate_tokens.py`) → `transformers.AutoTokenizer`
-(Qwen) → chars/2.5. `CONTEXT_LIMIT_TOKENS` — из `limits.json`
-(`tools/find_max_context.py`), override через env.
+(пересчитывается `tools/find_max_context.py` из `usage.prompt_tokens`
+реального проба, если значение правдоподобно) → `transformers.AutoTokenizer`
+(Qwen, локальный кэш) → chars/2.5. `CONTEXT_LIMIT_TOKENS` — из
+`limits.json` (`tools/find_max_context.py`, сейчас 295 875), override
+через env.
 
 ## Отчёты
 
 - `python report/report.py <run_dir>` — отчёт по одному прогону.
 - `python report/grid_report.py <run_dir> <run_dir> ...` — кросс-рановый
   отчёт по сетке RAG-настроек (фаза 5).
+- `python report/architect_report.py <run_dir> <run_dir> ...` —
+  итоговый отчёт для архитектора (`results/architect_report.html`):
+  резюме с 3 числами и ДИ, сводка accuracy_all/answered/
+  acc_given_answered, парные сравнения (McNemar/bootstrap), разбор
+  провалов (retrieval vs генерация vs инфраструктура), конфигурация
+  каждого прогона (снапшот OpenWebUI из run_meta, LLM, git sha).
 - `python tools/config_check.py <RUN_ID>` — сверить текущий конфиг OpenWebUI
   с требованиями прогона из RUNS.md перед запуском.
+- `python tools/find_max_context.py` — бинарный поиск максимального
+  промпта LLM; пишет `limits.json` (t_limit_tokens — порог
+  out_of_context, chars_per_token — калибровка оценки токенов).
 
 ## Диагностика BM25 (гибридный поиск)
 

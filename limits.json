@@ -1,0 +1,8 @@
+{
+  "t_limit_tokens": 295875,
+  "llm": "NESTLE/Qwen3.8-27B-FP8",
+  "probed_at": "2026-11-05T14:32:36",
+  "probe_est_tokens": 295889,
+  "probe_prompt_tokens": 197291,
+  "chars_per_token_skipped": "6.0 вне диапазона 1.5–4.5 (синтетический заполнитель)"
+}
