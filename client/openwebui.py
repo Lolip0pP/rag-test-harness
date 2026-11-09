@@ -174,13 +174,20 @@ class OpenWebUI:
                 "last_status": last_st, "last_error": last_err}
 
     def retrieval_query_doc(self, collection_name: str, query: str,
-                            timeout: float = 120) -> dict:
+                            hybrid: bool = None, timeout: float = 120) -> dict:
         """POST /api/v1/retrieval/query/doc.
 
-        НАСТРОЙКИ ЭКЗОГЕННЫ: в payload идут ТОЛЬКО collection_name + query.
-        k, k_reranker, порог, вес BM25, режим vector/hybrid применяются
+        НАСТРОЙКИ ЭКЗОГЕННЫ: k, k_reranker, порог, вес BM25 применяются
         сервером из настроек OpenWebUI (снимок — в retrieval_config(),
-        харнесс его фиксирует в run_meta.json).
+        харнесс фиксирует в run_meta.json). Режим vector/hybrid задаётся
+        полем payload `hybrid` (сервер: v0.11.4 QueryDocForm):
+        True  — hybrid-ветка (Ensemble + серверный реранкер, TOP_K_RERANKER);
+        False — чистый векторный поиск (k = TOP_K);
+        None  — решение сервера по ENABLE_RAG_HYBRID_SEARCH (НЕ ИСПОЛЬЗУТЬ:
+        при setting=on rag_vector молча деградировал в hybrid — баг,
+        найден 2026-11-09 по прогонам 164924/131941/132438/133656).
+        ВНИМАНИЕ: при setting=off сервер игнорирует hybrid=True
+        (векторная ветка) — preflight это проверяет.
 
         Ответ сервера: [ids, metadatas] — два списка (id чанков + metadata),
         БЕЗ текста чанка. Возвращаем {status, docs: [{id, metadata}],
@@ -188,6 +195,8 @@ class OpenWebUI:
         """
         t0 = time.time()
         payload = {"collection_name": collection_name, "query": query}
+        if hybrid is not None:
+            payload["hybrid"] = hybrid
         res = {"status": "error", "docs": [], "latency_ms": 0, "error": None}
         resp, err = bounded_post(
             f"{self.url}/api/v1/retrieval/query/doc",

@@ -151,6 +151,10 @@ def run(files: list, modes: list, workers: int = None,
          "request_timeout_s": config.REQUEST_TIMEOUT_S,
          "index_timeout_s": INDEX_TIMEOUT_S,
          "context_limit_tokens": CONTEXT_LIMIT_TOKENS,
+         # 2026-11-09: режим теперь явно в payload (был баг: hybrid=None
+         # при серверном setting=on — rag_vector молча шёл hybrid)
+         "rag_payload_hybrid": {m: MODES[m]["retrieval"] == "hybrid"
+                                for m in modes if m != "full_context"},
          "owui_retrieval_config": ow.retrieval_config()}
     if extra_meta:
         meta.update(extra_meta)
@@ -191,6 +195,7 @@ def run(files: list, modes: list, workers: int = None,
         res = ow.retrieval_query_doc(
             collection_name=f"file-{fid}",
             query=q["question"],
+            hybrid=(kind == "hybrid"),
         )
         if res["status"] != "ok":
             return {"context": "", "retrieval_ms": res["latency_ms"],

@@ -62,15 +62,16 @@ def check_openwebui(ow: OpenWebUI, modes: list = None) -> bool:
         if rc.get("RAG_RERANKING_ENGINE") == "external" and not \
                 rc.get("RAG_RERANKING_MODEL"):
             print("  ⚠️ external-реранкер без модели!")
-        # консистентность режимов vs серверный hybrid-флаг
+        # консистентность режимов vs серверный hybrid-флаг.
+        # 2026-11-09: режим передаётся явно в payload (hybrid=True/False);
+        # rag_vector теперь не зависит от настройки, но rag_hybrid при
+        # setting=off сервер СЕРЬЁЗНО деградирует в vector.
         hybrid = rc.get("ENABLE_RAG_HYBRID_SEARCH")
         for m in (modes or []):
             if m == "rag_hybrid" and hybrid is False:
                 print("  ⚠️ режим rag_hybrid, но сервер "
-                      "ENABLE_RAG_HYBRID_SEARCH=off — поиск пойдёт vector!")
-            if m == "rag_vector" and hybrid is True:
-                print("  ⚠️ режим rag_vector, но сервер "
-                      "ENABLE_RAG_HYBRID_SEARCH=on — поиск пойдёт hybrid!")
+                      "ENABLE_RAG_HYBRID_SEARCH=off — hybrid-ветка сервером "
+                      "не активируется, поиск пойдёт vector!")
     else:
         print("  RAG-конфиг: не удалось получить")
     return ok_health and ok_models
