@@ -28,6 +28,67 @@ from report.report import build as build_report  # noqa: E402
 from runner.run import run as run_tests  # noqa: E402
 
 
+def _qid(q: dict) -> str:
+    return q.get("question_id") or q.get("fact_id")
+
+
+def _verify_rephrased(run_dir: Path, db: dict, rephrased: bool,
+                      files: list) -> None:
+    """Постпрогонная сверка: реально ли в results.jsonl ушли перефразы.
+
+    run_meta фиксирует НАМЕРЕНИЕ (rephrased_applied в main.py); здесь
+    сверяем ФАКТ: вопрос из jsonl == db[...]["rephrased"]? При расхождении
+    дописываем в run_meta.json rephrased_verified и предупреждаем —
+    тихий A/A-повтор (прогоны 170021/124723) должен быть виден сразу.
+    """
+    meta_path = run_dir / "run_meta.json"
+    if not meta_path.exists():
+        return
+    if not rephrased:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta["rephrased_verified"] = "not_rephrased_run"
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2),
+                             encoding="utf-8")
+        return
+    # ждём завершения раннера: jsonl должен содержать хотя бы одну запись
+    jsonl = run_dir / "results.jsonl"
+    expected = {}
+    for fid in files:
+        for q in db[fid]["questions"]:
+            expected[_qid(q)] = (q.get("rephrased"), q.get("_orig_question")
+                                 or None)
+    rows = [json.loads(l) for l in jsonl.read_text(encoding="utf-8").splitlines()
+            if l.strip()]
+    n_rep, n_orig, n_unknown = 0, 0, 0
+    for r in rows:
+        qid = r.get("question_id")
+        qtext = (r.get("question") or "").strip()
+        rep, orig = expected.get(qid, (None, None))
+        if rep and qtext == rep.strip():
+            n_rep += 1
+        elif orig and qtext == orig.strip():
+            n_orig += 1
+        else:
+            n_unknown += 1
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if n_orig == 0 and n_unknown == 0 and n_rep:
+        verified = "ok"
+    elif n_orig or n_unknown:
+        verified = "MISMATCH"
+    else:
+        verified = "no_rows"
+    meta["rephrased_verified"] = verified
+    meta["rephrased_verified_counts"] = {"rephrased": n_rep,
+                                         "original": n_orig,
+                                         "unknown": n_unknown}
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2),
+                         encoding="utf-8")
+    if verified != "ok":
+        print(f"!! ПРОВЕРКА ПЕРЕФРАЗ СБРОШЕНА: {verified} "
+              f"(rephrased={n_rep}, original={n_orig}, unknown={n_unknown}). "
+              f"run_meta.json обновлён.")
+
+
 def main():
     ap = argparse.ArgumentParser(description="RAG Test Harness")
     ap.add_argument("--skip-preflight", action="store_true",
@@ -56,17 +117,25 @@ def main():
               if v.get("corpus", "v1") == args.corpus}
     extra_meta = {"questions_rephrased": bool(args.rephrased)}
     if args.rephrased:
-        n_rep, n_miss = 0, 0
+        n_rep, n_miss, n_same = 0, 0, 0
         for v in db.values():
             for q in v["questions"]:
                 if q.get("rephrased"):
+                    if q["rephrased"].strip() == q["question"].strip():
+                        # «Перефраза» = оригинал: считаем как не применённую,
+                        # чтобы run_meta не врал (фикс 2026-11-09).
+                        n_same += 1
+                        continue
+                    q["_orig_question"] = q["question"]
                     q["question"] = q["rephrased"]
                     n_rep += 1
                 else:
                     n_miss += 1
-        extra_meta.update(rephrased_applied=n_rep, rephrased_missing=n_miss)
+        extra_meta.update(rephrased_applied=n_rep,
+                          rephrased_missing=n_miss + n_same,
+                          rephrased_same_as_original=n_same)
         print(f"Перефразированные вопросы: {n_rep} применено, "
-              f"{n_miss} без перефразы (оригинал). "
+              f"{n_miss} без перефразы, {n_same} совпали с оригиналом. "
               f"Собрать: python -m generation.build_rephrased --corpus {args.corpus}")
     files = args.files or (config.BENCH_FILES or list(db.keys()))
     modes = args.modes or list(config.MODES)
@@ -83,7 +152,9 @@ def main():
     print("=" * 60)
     print(f"ПРОГОН: {len(files)} файлов × {len(modes)} режимов")
     print("=" * 60)
-    run_dir = run_tests(files, modes, args.workers, extra_meta=extra_meta)
+    run_dir = run_tests(files, modes, args.workers, extra_meta=extra_meta,
+                        db=db)
+    _verify_rephrased(run_dir, db, args.rephrased, files)
 
     print("=" * 60)
     print("ОЦЕНКА (exact + LLM-judge + rubric)")

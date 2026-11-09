@@ -101,8 +101,11 @@ def _expected_in_context(q: dict, context: str) -> int:
 
 
 def run(files: list, modes: list, workers: int = None,
-        extra_meta: dict = None) -> Path:
-    db = load_db()
+        extra_meta: dict = None, db: dict = None) -> Path:
+    # db передаётся из main.py (там же применяются --rephrased); при None
+    # перечитываем с диска. Фикс 2026-11-09: раннер раньше игнорировал
+    # перефразы main.py, т.к. load_db() перечитывал оригиналы с диска.
+    db = db if db is not None else load_db()
     missing = [f for f in files if f not in db]
     if missing:
         raise SystemExit(f"Нет файлов в {QUESTIONS_DB.name}: {missing}")
