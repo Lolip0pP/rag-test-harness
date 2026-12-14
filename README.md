@@ -174,6 +174,16 @@ python main.py --workers 4 --repeats 3 --skip-preflight
 - `python tools/find_max_context.py` — бинарный поиск максимального
   промпта LLM; пишет `limits.json` (t_limit_tokens — порог
   out_of_context, chars_per_token — калибровка оценки токенов).
+- `python tools/build_evolution_report.py` — генератор R&D-отчёта
+  `results/evolution_report.html`: самодостаточный single-file (все данные
+  — JSON внутри, CDN: Tailwind/Chart.js/marked, открывается без сервера).
+  Hero-сравнение Full Context vs финальный RAG (accuracy/latency/токены),
+  таймлайн итераций A1–A6/B0–B4 (клик фильтрует разбор вопросов), графики
+  эволюции accuracy+токенов и retrieval-клiffa по длине, отдельный разбор
+  качества реранкеров (qwen-rerank-06 vs ctxl-rerank-v2), Regression & Fix
+  Explorer (Fixed here / Failed here / Все вопросы, траектория по шагам,
+  извлечённые чанки с подсветкой эталона), датасет v2/v1, LLM-as-a-judge,
+  контекстный лимит, инциденты.
 
 ## Диагностика BM25 (гибридный поиск)
 
@@ -237,4 +247,58 @@ generation/ PDF (reportlab) + ground truth (questions.db.json);
             XLSX-генератор заархивирован (см. «Корпус»)
 report/    report.py (HTML, plotly) · grid_report.py (кросс-ран, фаза 5)
 tools/     config_check · grid_planner · find_max_context · check_answerable · ...
+vision_bench/  Vision-бенчмарк: Nemotron vs Qwen3.8 (PNG → модели → exact match)
+```
+
+## Vision-bench (Nemotron vs Qwen3.8)
+
+Сравнительный бенчмарк качества распознавания картинок и текста в PDF.
+PDF → PNG (PyMuPDF, 150 DPI) → обе модели (Nemotron / Qwen3.8) →
+exact match + latency + compression_check (детект bad render).
+
+### Запуск
+
+```bash
+python -m vision_bench.main                  # все файлы
+python -m vision_bench.main --files V3-S1    # только выбранные
+python -m vision_bench.main --workers 4      # параллельных запросов
+```
+
+### Структура
+
+```
+vision_bench/
+  config.py           # env vars, DPI, RENDER_WORKERS, пороги compression
+  render.py           # PyMuPDF → PNG (ProcessPool + single-process fallback)
+  prompts.py          # TASK_PROMPT (Nemotron), FALLBACK_PROMPT (Qwen)
+  compression_check.py # zlib-ratio детект повторяющихся блоков (bad render)
+  parse_nemotron.py   # <predict_*> теги → markdown
+  client_vision.py    # LiteLLM vision (image_url + base64 PNG)
+  corpus.py           # генерация тестовых PDF с фактами в картинках
+  runner.py           # PDF → PNG → Nemotron/Qwen → results.jsonl
+  evaluation/
+    exact_match.py    # numeric/text exact match (детерминированная)
+    evaluate.py       # accuracy_all, accuracy_good, fallback_rate, latency
+  report.py           # HTML-отчёт (сводка + сравнение)
+  main.py             # preflight → runner → evaluate → report
+  tests/              # 18 тестов
+```
+
+### Метрики
+
+| Метрика | Описание |
+|---|---|
+| `accuracy_all` | Доля correct (все страницы) |
+| `accuracy_good` | Доля correct (только good pages, без bad_render) |
+| `fallback_rate` | Доля bad_render страниц (compression ratio ≥ 6.0) |
+| `latency_p50/p95` | Wall-clock на страницу (ms) |
+
+### Env (добавить в `.env`)
+
+```
+NEMOTRON_BASE_URL=https://litellm.ai.nestle.ru
+NEMOTRON_API_KEY=<ключ>
+NEMOTRON_MODEL=Nestle/Nemotron-3.5-Parse
+VISION_DPI=150
+VISION_RENDER_WORKERS=4
 ```
