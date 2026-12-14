@@ -1,0 +1,68 @@
+{
+  "V3-S1": {
+    "spec_id": "V3-S1",
+    "file": "V3-S1.pdf",
+    "file_type": "pdf",
+    "n_pages": 1,
+    "questions": [
+      {
+        "fact_id": "S1-F1",
+        "question_id": "S1-F1",
+        "q_type": "numeric",
+        "question": "Какова выручка в 2024 году?",
+        "expected": "1 234 567"
+      },
+      {
+        "fact_id": "S1-F2",
+        "question_id": "S1-F2",
+        "q_type": "numeric",
+        "question": "Каков EBITDA в 2023 году?",
+        "expected": "345 678"
+      }
+    ]
+  },
+  "V3-S2": {
+    "spec_id": "V3-S2",
+    "file": "V3-S2.pdf",
+    "file_type": "pdf",
+    "n_pages": 1,
+    "questions": [
+      {
+        "fact_id": "S2-F1",
+        "question_id": "S2-F1",
+        "q_type": "text",
+        "question": "Каков код доступа к системе учёта?",
+        "expected": "V3KX7291"
+      },
+      {
+        "fact_id": "S2-F2",
+        "question_id": "S2-F2",
+        "q_type": "numeric",
+        "question": "Сколько сотрудников в компании?",
+        "expected": "1 247"
+      }
+    ]
+  },
+  "V3-S3": {
+    "spec_id": "V3-S3",
+    "file": "V3-S3.pdf",
+    "file_type": "pdf",
+    "n_pages": 1,
+    "questions": [
+      {
+        "fact_id": "S3-F1",
+        "question_id": "S3-F1",
+        "q_type": "numeric",
+        "question": "Какова выручка в Q1 2024 (по скану)?",
+        "expected": "456 789"
+      },
+      {
+        "fact_id": "S3-F2",
+        "question_id": "S3-F2",
+        "q_type": "text",
+        "question": "Каков рост продаж в Центральном регионе?",
+        "expected": "+15%"
+      }
+    ]
+  }
+}

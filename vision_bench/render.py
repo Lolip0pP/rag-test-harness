@@ -23,6 +23,23 @@ except ImportError:  # pragma: no cover — только для ранней о�
     fitz = None
 
 
+def _render_single_process(pdf_bytes: bytes, first: int, last: int) -> list:
+    """Single-process fallback (Windows-safe, для малых PDF)."""
+    if fitz is None:
+        raise RuntimeError("pymupdf not installed (pip install pymupdf)")
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    out = []
+    try:
+        dpi = config.PDF_DPI
+        for p in range(first, last + 1):
+            page = doc[p - 1]
+            pix = page.get_pixmap(dpi=dpi)
+            out.append((p, pix.tobytes("png")))
+    finally:
+        doc.close()
+    return out
+
+
 def _pdf_page_count(pdf_bytes: bytes) -> int:
     """Число страниц в PDF (fitz.open по bytes)."""
     if fitz is None:
@@ -103,6 +120,18 @@ def render_pdf_streaming(pdf_bytes: bytes):
         log.info("RENDER WAIT  waited=%.2fs (CPU busy)", t_waited)
 
     done_chunks = 0
+    use_multiprocess = (config.RENDER_WORKERS > 1 and n_pages > 1)
+    if not use_multiprocess:
+        # Single-process fallback (Windows-safe)
+        log.info("  using single-process render (small PDF or Windows)")
+        pages = _render_single_process(pdf_bytes, 1, n_pages)
+        for p, png in pages:
+            yield (p, png)
+        t_render_wall = time.time() - t0
+        log.info("RENDER DONE  pages=%d  wall=%.2fs  dpi=%d",
+                 n_pages, t_render_wall, config.PDF_DPI)
+        return
+
     try:
         with ProcessPoolExecutor(max_workers=K, mp_context=None) as ex:
             futs = {
