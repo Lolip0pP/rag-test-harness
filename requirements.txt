@@ -7,3 +7,5 @@ plotly==7.1.0
 requests==2.34.2
 python-dotenv==1.2.4
 numpy==2.5.4
+pymupdf>=1.24.0
+rapidfuzz>=3.6.0
