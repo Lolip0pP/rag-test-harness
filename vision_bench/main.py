@@ -42,13 +42,15 @@ def main():
     if not config.NEMOTRON_BASE_URL or not config.NEMOTRON_API_KEY:
         print("  FAIL: NEMOTRON_BASE_URL / NEMOTRON_API_KEY не заданы в .env")
         ok = False
-    if not config.LLM:
+    # LLM / BEARER — в корневом config (RAG-харнесс)
+    import config as root_config
+    if not root_config.LLM:
         print("  FAIL: LLM (Qwen) не задан в .env")
         ok = False
     if not ok:
         raise SystemExit("Preflight не прошёл — проверьте .env")
     print(f"  Nemotron: {config.NEMOTRON_MODEL} @ {config.NEMOTRON_BASE_URL}")
-    print(f"  Qwen: {config.LLM}")
+    print(f"  Qwen: {root_config.LLM}")
     print(f"  DPI: {config.PDF_DPI}, workers: {args.workers}")
     print("  PREFLIGHT: PASS")
 

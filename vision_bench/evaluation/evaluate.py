@@ -10,7 +10,8 @@ import json
 import statistics
 from pathlib import Path
 
-from vision_bench.evaluation.exact_match import exact
+from vision_bench.evaluation.exact_match import (extract_numbers,  # noqa: F401
+                                                  norm_text, parse_number)
 
 
 def load_jsonl(run_dir: Path) -> list:
@@ -36,56 +37,87 @@ def _pct(vals: list, p: float) -> float:
     return s[lo] * (1 - frac) + s[hi] * frac
 
 
+def _fact_index(questions_db: dict) -> dict:
+    """question_id -> {expected, q_type} по всей БД."""
+    idx = {}
+    for entry in questions_db.values():
+        for q in entry["questions"]:
+            idx[q["question_id"]] = {"expected": q["expected"],
+                                     "q_type": q["q_type"]}
+    return idx
+
+
+def fact_present(expected: str, q_type: str, answer: str) -> int:
+    """Presence-метрика для extraction: факт присутствует в извлечённом
+    Markdown страницы?
+
+    numeric: число-эталон встречается среди чисел ответа (с допуском);
+    text: нормализованный эталон — подстрока нормализованного ответа.
+    Это НЕ «итоговое число ответа» (как в RAG-харнессе): страница
+    содержит много фактов, извлечение — весь контент страницы.
+    """
+    if not expected or not answer:
+        return 0
+    if q_type == "numeric":
+        try:
+            exp = parse_number(expected)
+        except ValueError:
+            return 0
+        tol = max(abs(exp) * 1e-6, 0.01)
+        return 1 if any(abs(n - exp) <= tol
+                        for n in extract_numbers(answer)) else 0
+    e = norm_text(expected)
+    return 1 if e and e in norm_text(answer) else 0
+
+
 def evaluate_model(rows: list, model: str, questions_db: dict) -> dict:
-    """Оценка одной модели."""
-    total = len(rows)
-    correct = 0
-    correct_good = 0
-    bad_count = 0
-    good_count = 0
+    """Оценка одной модели: presence по КАЖДОМУ вопросу страницы.
+
+    Единица метрики — (page × question), не page: одна страница несёт
+    несколько фактов, все проверяются против одного extraction.
+    """
+    fidx = _fact_index(questions_db)
+    per_question = []
     latencies = []
 
     for r in rows:
         if r["model"] != model:
             continue
-        # Exact match
-        qid = r["questions"][0] if r["questions"] else None
-        expected = None
-        expected_type = None
-        if qid:
-            for fid, entry in questions_db.items():
-                for q in entry["questions"]:
-                    if q["question_id"] == qid:
-                        expected = q["expected"]
-                        expected_type = q["q_type"]
-                        break
-        exc = exact(expected, expected_type or "text", r["answer"]) if expected else None
-        r["exact"] = exc
-        is_correct = (exc == 1)
-        if is_correct:
-            correct += 1
-        # Bad render?
         is_bad = r.get("bad_render") is True
-        if is_bad:
-            bad_count += 1
-        else:
-            good_count += 1
-            if is_correct:
-                correct_good += 1
+        for qid in r["questions"]:
+            meta = fidx.get(qid, {})
+            expected = meta.get("expected")
+            q_type = meta.get("q_type", "text")
+            hit = fact_present(expected, q_type, r["answer"])
+            per_question.append({
+                "file_id": r["file_id"], "page": r["page"], "qid": qid,
+                "expected": expected, "q_type": q_type, "hit": hit,
+                "bad_render": is_bad, "latency_ms": r["latency_ms"],
+            })
         latencies.append(r["latency_ms"])
+
+    n_total = len(per_question)
+    correct = sum(p["hit"] for p in per_question)
+    good = [p for p in per_question if not p["bad_render"]]
+    correct_good = sum(p["hit"] for p in good)
 
     return {
         "model": model,
-        "n_total": total,
-        "accuracy_all": round(correct / total, 4) if total else 0.0,
-        "n_bad_render": bad_count,
-        "n_good": good_count,
-        "fallback_rate": round(bad_count / total, 4) if total else 0.0,
-        "accuracy_good": round(correct_good / good_count, 4) if good_count else 0.0,
+        "n_pages": sum(1 for r in rows if r["model"] == model),
+        "n_questions": n_total,
+        "accuracy_all": round(correct / n_total, 4) if n_total else 0.0,
+        "n_bad_render": sum(1 for r in rows
+                            if r["model"] == model and r.get("bad_render") is True),
+        "n_good_pages": len(good) and len({(p['file_id'], p['page']) for p in good}),
+        "fallback_rate": round(
+            sum(1 for r in rows if r["model"] == model and r.get("bad_render") is True)
+            / max(1, sum(1 for r in rows if r["model"] == model)), 4),
+        "accuracy_good": round(correct_good / len(good), 4) if good else 0.0,
         "latency_p50_ms": round(_pct(latencies, 50), 1),
         "latency_p90_ms": round(_pct(latencies, 90), 1),
         "latency_p95_ms": round(_pct(latencies, 95), 1),
         "latency_max_ms": round(max(latencies), 1) if latencies else 0.0,
+        "details": per_question,
     }
 
 
@@ -106,6 +138,10 @@ def evaluate(run_dir: Path, questions_db: dict) -> dict:
               f"fallback={s['fallback_rate']:.3f} "
               f"lat_p50={s['latency_p50_ms']:.0f}ms "
               f"p95={s['latency_p95_ms']:.0f}ms")
+        misses = [d for d in s.get("details", []) if not d["hit"]]
+        for d in misses:
+            print(f"    MISS: {d['file_id']} p{d['page']} {d['qid']} "
+                  f"expected={d['expected']!r} (bad_render={d['bad_render']})")
     return result
 
 

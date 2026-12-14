@@ -49,3 +49,8 @@ RESULTS_DIR = BASE_DIR / "vision_bench" / "results"
 # --- Таймауты (wall-clock, сек) ---
 VISION_TIMEOUT_S = float(os.getenv("VISION_TIMEOUT_S", "180"))
 RENDER_TIMEOUT_S = float(os.getenv("VISION_RENDER_TIMEOUT_S", "600"))
+
+# --- SSL (корпоративный CA: Linux -> CA-bundle, Windows -> verify=False) ---
+# Тот же паттерн, что в корневом config.py (RAG-харнесс).
+CERT_PATH = "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
+VERIFY_SSL = CERT_PATH if os.path.exists(CERT_PATH) else False

@@ -30,10 +30,11 @@ def run(files: list, questions_db: dict, workers: int = 2, out_dir: Path = None)
     run_dir = (out_dir or config.RESULTS_DIR) / f"run_{ts}"
     run_dir.mkdir(parents=True, exist_ok=True)
     jsonl = run_dir / "results.jsonl"
+    import config as root_config
     meta = {
         "run_id": run_dir.name, "ts": ts, "files": files,
         "dpi": config.PDF_DPI, "render_workers": config.RENDER_WORKERS,
-        "nemotron_model": config.NEMOTRON_MODEL, "qwen_model": config.LLM,
+        "nemotron_model": config.NEMOTRON_MODEL, "qwen_model": root_config.LLM,
         "compression_suspect": config.COMPRESSION_SUSPECT,
         "compression_strong": config.COMPRESSION_STRONG,
         "vision_timeout_s": config.VISION_TIMEOUT_S,

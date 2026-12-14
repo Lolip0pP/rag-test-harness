@@ -87,6 +87,7 @@ def vision_request(
             headers=_headers(api_key),
             json=payload,
             timeout=timeout or config.VISION_TIMEOUT_S,
+            verify=config.VERIFY_SSL,
         )
         res["latency_ms"] = (time.time() - t0) * 1000
         res["http"] = r.status_code
