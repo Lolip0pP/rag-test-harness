@@ -8,16 +8,39 @@ from pathlib import Path
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer
 
 DOCS_DIR = Path(__file__).resolve().parent.parent / "ground_truth" / "vision_docs"
 QUESTIONS_DB = Path(__file__).resolve().parent.parent / "ground_truth" / "vision_questions.db.json"
+_REPO_FONTS = Path(__file__).resolve().parent.parent / "generation" / "fonts"
+
+# --- Кириллический шрифт для reportlab: 1) DejaVuSans из репозитория
+#     (generation/fonts), 2) Arial из Windows, 3) fallback Helvetica
+#     (base-14, БЕЗ кириллицы — вместо текста рисуются чёрные квадраты).
+#     Первый успешно зарегистрированный шрифт побеждает. ---
+_FONT_REG, _FONT_BOLD = "Helvetica", "Helvetica-Bold"
+for _name, _path, _bold in (
+    ("DejaVuSans", str(_REPO_FONTS / "DejaVuSans.ttf"), False),
+    ("DejaVuSans-Bold", str(_REPO_FONTS / "DejaVuSans-Bold.ttf"), True),
+    ("Arial", r"C:\Windows\Fonts\arial.ttf", False),
+    ("ArialB", r"C:\Windows\Fonts\arialbd.ttf", True),
+):
+    try:
+        pdfmetrics.registerFont(TTFont(_name, _path))
+        if _bold and _FONT_BOLD == "Helvetica-Bold":
+            _FONT_BOLD = _name
+        elif not _bold and _FONT_REG == "Helvetica":
+            _FONT_REG = _name
+    except Exception:
+        pass
 
 _BASE = getSampleStyleSheet()
-_TITLE = _BASE["Title"]
-_H2 = ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12,
+_TITLE = ParagraphStyle("title", parent=_BASE["Title"], fontName=_FONT_BOLD)
+_H2 = ParagraphStyle("h2", fontName=_FONT_BOLD, fontSize=12,
                      leading=16, spaceBefore=10, spaceAfter=4)
-_BODY = _BASE["Normal"]
+_BODY = ParagraphStyle("body", parent=_BASE["Normal"], fontName=_FONT_REG)
 
 FILLER = [
     "Настоящий отчёт подготовлен в соответствии с внутренними стандартами документирования.",
@@ -37,6 +60,7 @@ def _font(size=13, bold=False):
     from PIL import ImageFont
     import os
     candidates = [
+        str(_REPO_FONTS / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")),
         "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf",
         "arialbd.ttf" if bold else "arial.ttf",
         "segoeui-bold.ttf" if bold else "segoeui.ttf",
