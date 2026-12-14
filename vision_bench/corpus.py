@@ -35,11 +35,23 @@ def _filler(rng, n=2):
 
 def _font(size=13, bold=False):
     from PIL import ImageFont
-    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    try:
-        return ImageFont.truetype(name, size)
-    except (IOError, OSError):
-        return ImageFont.load_default()
+    import os
+    candidates = [
+        "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf",
+        "arialbd.ttf" if bold else "arial.ttf",
+        "segoeui-bold.ttf" if bold else "segoeui.ttf",
+    ]
+    for name in candidates:
+        try:
+            return ImageFont.truetype(name, size)
+        except (IOError, OSError):
+            continue
+    win = r"C:\Windows\Fonts"
+    for name in ("tahoma.ttf", "verdana.ttf", "calibri.ttf", "times.ttf"):
+        path = os.path.join(win, name)
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
 
 
 def _img_flowable(buf, w, h):
