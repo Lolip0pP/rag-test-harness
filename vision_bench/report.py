@@ -135,7 +135,8 @@ def _category_table(ev: dict, judge_used: bool, models) -> str:
             "<th>Acc (все)</th><th>Acc (good)</th>")
     if judge_used:
         head += "<th>Acc (judge)</th>"
-    head += "<th>Fallback</th><th>Lat p50, ms</th><th>Lat p95, ms</th></tr>"
+    head += ("<th>Fallback</th><th>Lat p50, ms</th><th>Lat p95, ms</th>"
+             "<th>TEDS (C1)</th></tr>")
     rows = []
     for key, label in models:
         by_cat = ev.get(key, {}).get("by_category", {})
@@ -143,12 +144,15 @@ def _category_table(ev: dict, judge_used: bool, models) -> str:
             continue
         for cat in _cat_sorted(by_cat):
             c = by_cat[cat]
+            teds = (f"{c['teds_mean']:.3f} ({c.get('n_teds_pages', 0)})"
+                    if "teds_mean" in c else "—")
             rows.append(
                 f"<tr><td>{label}</td><td>{cat}</td><td>{c.get('n_questions', 0)}</td>"
                 f"{_acc_cells(c)}"
                 f"<td class='{_cls_fb(c.get('fallback_rate', 0))}'>{c.get('fallback_rate', 0):.3f}</td>"
                 f"<td>{c.get('latency_p50_ms', 0):.0f}</td>"
-                f"<td>{c.get('latency_p95_ms', 0):.0f}</td></tr>")
+                f"<td>{c.get('latency_p95_ms', 0):.0f}</td>"
+                f"<td>{teds}</td></tr>")
     if not rows:
         return ""
     return f"<table>{head}{''.join(rows)}</table>"
@@ -226,7 +230,8 @@ def _source_table(ev: dict, judge_used: bool, models) -> str:
     if judge_used:
         head += "<th>Acc (judge)</th>"  # M-fix: _acc_cells добавляет ячейку
     head += ("<th>Acc CI95</th>"
-             "<th>Fallback</th><th>MD valid</th><th>$/стр (C1)</th></tr>")
+             "<th>Fallback</th><th>MD valid</th><th>HG-спасения (M11)</th>"
+             "<th>$/стр (C1)</th></tr>")
     rows = []
     titles = {"ru": "ru (V3*/V3.1/STMT)", "en": "en (ParseBench EXT)"}
     for key, label in models:
@@ -245,6 +250,7 @@ def _source_table(ev: dict, judge_used: bool, models) -> str:
                 f"<td>{ci_str}</td>"
                 f"<td class='{_cls_fb(s.get('fallback_rate', 0))}'>{s.get('fallback_rate', 0):.3f}</td>"
                 f"<td class='{_cls_acc(s.get('md_validity_rate', 0))}'>{s.get('md_validity_rate', 0):.3f}</td>"
+                f"<td>{s.get('n_homoglyph_rescues', 0)}</td>"
                 f"<td>{cost}</td></tr>")
     if not rows:
         return ""

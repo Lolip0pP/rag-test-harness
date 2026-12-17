@@ -17,8 +17,10 @@ from pathlib import Path
 
 from vision_bench.evaluation.exact_match import (extract_numbers,  # noqa: F401
                                                   norm_text, parse_number)
+from vision_bench.evaluation.exact_match import fact_present_diag
 from vision_bench.evaluation.markdown_validity import markdown_validity
 from vision_bench.evaluation.stats import paired_stats, wilson_ci
+from vision_bench.evaluation.teds import best_teds
 from vision_bench.evaluation.cost import (GPU_RATE_HIGH, GPU_RATE_LOW,
                                           accuracy_per_dollar,
                                           cost_per_page)
@@ -83,18 +85,8 @@ def fact_present(expected: str, q_type: str, answer: str) -> int:
     Это НЕ «итоговое число ответа» (как в RAG-харнессе): страница
     содержит много фактов, извлечение — весь контент страницы.
     """
-    if not expected or not answer:
-        return 0
-    if q_type == "numeric":
-        try:
-            exp = parse_number(expected)
-        except ValueError:
-            return 0
-        tol = max(abs(exp) * 1e-6, 0.01)
-        return 1 if any(abs(n - exp) <= tol
-                        for n in extract_numbers(answer)) else 0
-    e = norm_text(expected)
-    return 1 if e and e in norm_text(answer) else 0
+    hit, _ = fact_present_diag(expected, q_type, answer)
+    return hit
 
 
 def _block_stats(per_question: list, latencies: list = None,
@@ -118,10 +110,17 @@ def _block_stats(per_question: list, latencies: list = None,
     # C2: markdown-validity — одна страница = один вердикт (дедуп по ключу)
     vpages = {(p["file_id"], p["page"], p.get("dpi"), p.get("aug", "none")):
               p.get("md_valid", 0) for p in per_question}
+    # C1: TEDS — одна страница = один вердикт (там, где есть эталон таблиц)
+    tpages = {(p["file_id"], p["page"], p.get("dpi"), p.get("aug", "none")):
+              p.get("teds") for p in per_question}
+    tpages = {k: v for k, v in tpages.items() if v is not None}
     n_total = len(per_question)
     correct = sum(p[hit_key] for p in per_question)
     good = [p for p in per_question if not p["bad_render"]]
     correct_good = sum(p[hit_key] for p in good)
+    # M11: сколько хитов спасено нормализацией омоглифов (прозрачность)
+    n_hg = sum(1 for p in per_question
+               if p.get("homoglyph_rescue") and p[hit_key])
     # C4: 95% CI Уилсона для accuracy
     acc_all_lo, acc_all_hi = wilson_ci(correct, n_total)
     acc_good_lo, acc_good_hi = wilson_ci(correct_good, len(good))
@@ -132,6 +131,7 @@ def _block_stats(per_question: list, latencies: list = None,
     acc_all = round(correct / n_total, 4) if n_total else 0.0
     return {
         "n_questions": n_total,
+        "n_homoglyph_rescues": n_hg,  # M11: спасения нормализацией омоглифов
         "accuracy_all": acc_all,
         "accuracy_all_ci95": (round(acc_all_lo, 4), round(acc_all_hi, 4))
                              if acc_all_lo is not None else None,
@@ -144,6 +144,9 @@ def _block_stats(per_question: list, latencies: list = None,
         "accuracy_per_dollar_high": round(accuracy_per_dollar(acc_all, cost_hi), 1),
         "md_validity_rate": (round(sum(vpages.values()) / len(vpages), 4)
                              if vpages else 0.0),
+        # C1: TEDS по страницам с эталонными таблицами (может отсутствовать)
+        **({"teds_mean": round(sum(tpages.values()) / len(tpages), 4),
+            "n_teds_pages": len(tpages)} if tpages else {}),
         "n_good_questions": len(good),
         "accuracy_good": round(correct_good / len(good), 4) if good else 0.0,
         "n_pages": len(pages),
@@ -183,6 +186,20 @@ def _sorted_dpis(dpis) -> list:
     return sorted({d for d in dpis}, key=lambda x: (x is None, x if x else 0))
 
 
+def _table_refs(questions_db: dict) -> dict:
+    """C1: (file_id, page) -> [эталонные таблицы rows] из поля "tables".
+
+    Записи без "tables" (STMT-TB-1, EXT-*) не дают эталонов — TEDS для
+    таких страниц None и в метрики не попадает.
+    """
+    refs = {}
+    for entry in questions_db.values():
+        for t in entry.get("tables", []):
+            refs.setdefault((entry["spec_id"], t.get("page", 1)),
+                            []).append(t["rows"])
+    return refs
+
+
 def evaluate_model(rows: list, model: str, questions_db: dict,
                    default_dpi=None, judge_fn=None,
                    judge_categories=("chart", "image")) -> dict:
@@ -197,6 +214,7 @@ def evaluate_model(rows: list, model: str, questions_db: dict,
     — LLM-судья для промахов judge_categories (None = выключен).
     """
     fidx = _fact_index(questions_db)
+    trefs = _table_refs(questions_db)  # C1: эталоны таблиц для TEDS
     per_question = []
     answers = {}  # (file_id, page, dpi, aug) -> извлечённый Markdown (для judge)
     latencies = []
@@ -213,21 +231,28 @@ def evaluate_model(rows: list, model: str, questions_db: dict,
         dpi = r.get("dpi", default_dpi)
         aug = r.get("aug", "none")
         mv = markdown_validity(r.get("answer", ""))  # C2
+        # C1: TEDS — один вердикт на страницу (эталоны страницы есть ->
+        # максимум похожести среди таблиц, извлечённых из markdown)
+        page_refs = trefs.get((r["file_id"], r["page"]))
+        teds = (best_teds(page_refs, r.get("answer", ""))
+                if page_refs else None)
         answers[(r["file_id"], r["page"], dpi, aug)] = r.get("answer", "")
         for qid in r["questions"]:
             meta = fidx.get(qid, {})
             expected = meta.get("expected")
             q_type = meta.get("q_type", "text")
-            hit = fact_present(expected, q_type, r["answer"])
+            hit, hg_rescue = fact_present_diag(expected, q_type, r["answer"])
             per_question.append({
                 "file_id": r["file_id"], "page": r["page"], "qid": qid,
                 "expected": expected, "q_type": q_type, "hit": hit,
+                "homoglyph_rescue": hg_rescue,  # M11
                 "bad_render": is_bad, "latency_ms": r["latency_ms"],
                 "category": meta.get("category", CATEGORY_UNKNOWN),
                 "question": meta.get("question", ""),
                 "dpi": dpi, "aug": aug,
                 "source": _src(r["file_id"]),  # K1: ru/en
                 "md_valid": mv["valid"], "md_issues": mv["issues"],
+                "teds": teds,  # C1: page-level, None если нет эталона
             })
         latencies.append(r["latency_ms"])
 
@@ -309,6 +334,10 @@ def _print_block(prefix: str, s: dict):
         line += f" acc_judge={s['accuracy_all_judge']:.3f}"
     if "md_validity_rate" in s:
         line += f" md_valid={s['md_validity_rate']:.3f}"
+    if "teds_mean" in s:  # C1: печатаем, если есть эталонные таблицы
+        line += f" teds={s['teds_mean']:.3f}(n={s['n_teds_pages']})"
+    if s.get("n_homoglyph_rescues"):  # M11: печатаем только если есть спасения
+        line += f" hg_rescue={s['n_homoglyph_rescues']}"
     if s.get("cost_usd_per_page_low") is not None:
         line += (f" $/p={s['cost_usd_per_page_low']:.4f}.."
                  f"{s['cost_usd_per_page_high']:.4f}")

@@ -91,6 +91,13 @@ NEMOTRON_TOP_K = int(os.getenv("NEMOTRON_TOP_K", "1"))
 NEMOTRON_REPETITION_PENALTY = float(
     os.getenv("NEMOTRON_REPETITION_PENALTY", "1.1"))
 
+# --- Нормализация омоглифов (M11) в exact-match (evaluation/homoglyphs.py) ---
+# VISION_HOMOGLYPH_NORM=0 — выключить (A/B-сравнение «с фолдом / без»).
+# Применяется симметрично к эталону и ответу; контекстная эвристика
+# «не порти текст» (L1 ран / L2 блоб / L3 априор документа).
+HOMOGLYPH_NORM = os.getenv("VISION_HOMOGLYPH_NORM", "1") in (
+    "1", "true", "True", "yes")
+
 # --- Triple pass (M10): третья рука сравнения, nemotron_triple ---------------
 # Порт референс-протокола NVIDIA (reference/dflash2-passes): fullpage+parse
 # cap 8744, detection cap 4096, crops temp 0.1 rep 1.0; union регионов

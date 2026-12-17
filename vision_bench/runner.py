@@ -25,6 +25,7 @@ vision_bench/augment.py. Повторный прогон даёт те же ка
     results.jsonl.
 """
 from __future__ import annotations
+import hashlib
 import json, logging, time, threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -67,6 +68,57 @@ def questions_for_page(questions: list, page_idx: int) -> list:
     документы, напр. выписка: факты шапки — только стр. 1).
     """
     return [q for q in questions if q.get("page") in (None, page_idx)]
+
+
+# --- G4: версионирование корпуса (sha256) -----------------------------------
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def versioning_meta(files: list, questions_db: dict,
+                    db_path: Path = None) -> dict:
+    """G4: отпечаток корпуса для run_meta.json — sha256 каждого PDF
+    из списка files + sha256 БД вопросов (+ флаг M11-нормализации,
+    влияющий на оценку). Прогон воспроизводим, если отпечатки совпали.
+    """
+    out = {"homoglyph_norm": config.HOMOGLYPH_NORM}
+    docs_dir = config.BASE_DIR / "ground_truth" / "vision_docs"
+    corpus = {}
+    for fid in files:
+        entry = questions_db.get(fid) or {}
+        fname = entry.get("file")
+        if not fname:
+            continue
+        p = docs_dir / fname
+        corpus[fid] = _sha256_file(p) if p.exists() else "MISSING"
+    out["corpus_sha256"] = corpus
+    if db_path is not None and Path(db_path).exists():
+        out["questions_db_sha256"] = _sha256_file(Path(db_path))
+    return out
+
+
+def check_versioning(meta: dict, questions_db: dict,
+                     db_path: Path = None) -> None:
+    """При resume: предупредить, если корпус/БД изменились со времени
+    старта прогона (сравнение с run_meta). Не прерывает прогон."""
+    if not (meta.get("corpus_sha256") or meta.get("questions_db_sha256")):
+        return  # старый прогон без версионирования
+    current = versioning_meta(meta.get("files") or [], questions_db, db_path)
+    if meta.get("questions_db_sha256") != current.get("questions_db_sha256"):
+        log.warning("G4: questions.db.json изменился с начала прогона "
+                    "(sha256 %s -> %s) — оценка старых записей может "
+                    "быть несопоставима",
+                    (meta.get("questions_db_sha256") or "")[:12],
+                    (current.get("questions_db_sha256") or "")[:12])
+    for fid, old in (meta.get("corpus_sha256") or {}).items():
+        new = current.get("corpus_sha256", {}).get(fid)
+        if new and old != new:
+            log.warning("G4: PDF %s изменился с начала прогона", fid)
 
 
 def resolve_dpis(dpis_arg) -> list:
@@ -196,11 +248,12 @@ def _process_one(fid: str, page_idx: int, png_bytes: bytes, questions: list,
 def run(files: list, questions_db: dict, workers: int = 2, out_dir: Path = None,
         max_pages: int = None, dpis: list = None, augment_mode: str = "none",
         resume_dir: Path = None, keep_errors: bool = False,
-        models: tuple = None) -> Path:
+        models: tuple = None, db_path: Path = None) -> Path:
     # --- Resume: параметры прогона берём из run_meta.json прерванного прогона
     if resume_dir is not None:
         run_dir = Path(resume_dir)
         meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf-8"))
+        check_versioning(meta, questions_db, db_path)  # G4
         if dpis and list(dpis) != list(meta.get("dpis") or []):
             log.warning("resume: --dpis %s игнорируется, в run_meta: %s",
                         dpis, meta.get("dpis"))
@@ -263,6 +316,8 @@ def run(files: list, questions_db: dict, workers: int = 2, out_dir: Path = None,
             "nemotron_tp_detect": config.NEMOTRON_TP_DETECT_SETTINGS,
             "nemotron_tp_crop": config.NEMOTRON_TP_CROP_SETTINGS,
         }
+        # G4: отпечаток корпуса (sha256 PDF + БД вопросов) — воспроизводимость
+        meta.update(versioning_meta(files, questions_db, db_path))
         (run_dir / "run_meta.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -355,11 +410,12 @@ def main():
     questions_db = load_questions_db(Path(args.db))
     if args.resume:
         run(None, questions_db, workers=args.workers,
-            resume_dir=Path(args.resume), keep_errors=args.resume_keep_errors)
+            resume_dir=Path(args.resume), keep_errors=args.resume_keep_errors,
+            db_path=Path(args.db))
     else:
         files = args.files or list(questions_db.keys())
         run(files, questions_db, workers=args.workers, max_pages=args.pages,
-            dpis=args.dpis, augment_mode=args.augment)
+            dpis=args.dpis, augment_mode=args.augment, db_path=Path(args.db))
 
 
 if __name__ == "__main__":

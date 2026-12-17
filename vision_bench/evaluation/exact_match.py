@@ -5,6 +5,13 @@
 import re
 import unicodedata
 
+from vision_bench.evaluation.homoglyphs import fold_homoglyphs
+
+try:  # выключатель M11 (см. config.py): VISION_HOMOGLYPH_NORM=0
+    from vision_bench.config import HOMOGLYPH_NORM
+except Exception:  # pragma: no cover — standalone-использование модуля
+    HOMOGLYPH_NORM = True
+
 _NUM_RE = re.compile(r"-?\d[\d \u00a0.,]*\d(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?")
 
 # Простые дроби (A4d): "1/2", "3/4" — без окружения цифрами/разделителями,
@@ -62,8 +69,19 @@ def extract_numbers(text: str) -> list:
             out.append(int(m.group(1)) / den)
     return out
 
-def norm_text(s: str) -> str:
+def norm_text(s: str, fold: bool = None) -> str:
+    """Нормализация для substring-матча.
+
+    fold: M11 — нормализация омоглифов кириллица/латиница (по умолчанию
+    берётся из config.HOMOGLYPH_NORM / env VISION_HOMOGLYPH_NORM).
+    Применяется СИММЕТРИЧНО к эталону и к ответу (урок M8); контекстная
+    эвристика «не порти текст» — см. evaluation/homoglyphs.py.
+    """
+    if fold is None:
+        fold = HOMOGLYPH_NORM
     s = unicodedata.normalize("NFKC", str(s or "")).casefold()
+    if fold:
+        s = fold_homoglyphs(s)
     s = s.replace("«", "").replace("»", "").replace("“", "").replace("”", "")
     # A4d: fraction slash U+2044 -> "/", иначе "\u00bd" склеится в "12"
     s = s.replace("\u2044", "/")
@@ -82,11 +100,11 @@ def match_numeric(expected: str, answer: str) -> bool:
     tol = max(abs(exp) * 1e-6, 0.01)
     return abs(target - exp) <= tol
 
-def match_text(expected: str, answer: str) -> bool:
-    e, a = norm_text(expected), norm_text(answer)
+def _text_match_norm(e: str, a: str) -> bool:
+    """Substring/пороговый матч по уже нормализованным строкам."""
     if not e:
         return False
-    for m in re.finditer(re.escape(e), a):
+    if re.search(re.escape(e), a):
         return True
     words = [w for w in e.split() if len(w) > 3]
     if words:
@@ -94,6 +112,57 @@ def match_text(expected: str, answer: str) -> bool:
         if found >= max(1, int(len(words) * 0.7)):
             return True
     return False
+
+
+def match_text(expected: str, answer: str) -> bool:
+    e, a = norm_text(expected), norm_text(answer)
+    return _text_match_norm(e, a)
+
+
+def match_text_diag(expected: str, answer: str) -> tuple:
+    """M11: (hit, homoglyph_rescued).
+
+    homoglyph_rescued=True — матч есть только БЛАГОДАРЯ нормализации
+    омоглифов: без неё (fold=False) был бы промах. Счётчик прозрачности:
+    видно, сколько п.п. добавил фолд каждой руке (и не спасает ли
+    нормализация только одну модель).
+    """
+    hit = match_text(expected, answer)
+    if not hit or not HOMOGLYPH_NORM:
+        return hit, False
+    raw_hit = _text_match_norm(norm_text(expected, fold=False),
+                               norm_text(answer, fold=False))
+    return hit, not raw_hit
+
+
+def fact_present_diag(expected: str, q_type: str, answer: str) -> tuple:
+    """M11: presence-метрика + флаг homoglyph_rescued.
+
+    Возвращает (hit, rescued). Семантика fact_present СОХРАНЕНА:
+    numeric — эталон среди ВСЕХ чисел ответа (не только последнего);
+    text — нормализованный эталон ПОДСТРОКОЙ нормализованного ответа
+    (без порога «70% слов» — он только в match_text/exact).
+    rescued=True — текстовый факт представлен в ответе только БЛАГОДАРЯ
+    нормализации омоглифов (без фолда подстроки нет).
+    """
+    if not expected or not answer:
+        return 0, False
+    if q_type == "numeric":
+        try:
+            exp = parse_number(expected)
+        except ValueError:
+            return 0, False
+        tol = max(abs(exp) * 1e-6, 0.01)
+        hit = any(abs(n - exp) <= tol for n in extract_numbers(answer))
+        return (1 if hit else 0), False
+    e, a = norm_text(expected), norm_text(answer)
+    hit = bool(e) and e in a
+    if not hit or not HOMOGLYPH_NORM:
+        return (1 if hit else 0), False
+    raw_e, raw_a = norm_text(expected, fold=False), norm_text(answer,
+                                                              fold=False)
+    rescued = not (raw_e and raw_e in raw_a)
+    return 1, rescued
 
 def exact(expected: str, expected_type: str, answer: str):
     if not expected or expected_type == "none" or not answer:
