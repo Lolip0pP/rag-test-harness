@@ -1,0 +1,227 @@
+[
+    {
+        "id": "6aac7f2d-ec7a-47fa-befe-cfcbf296ffe7",
+        "user_id": "034f2143-a313-43ff-a3d6-3328e64b3d6b",
+        "title": "New Chat",
+        "chat": {
+            "id": "6aac7f2d-ec7a-47fa-befe-cfcbf296ffe7",
+            "title": "New Chat",
+            "models": [
+                "NESTLE/Qwen3.8-27B-FP8"
+            ],
+            "history": {
+                "currentId": "fcdcb874-95b8-4254-b414-3a787be828ef",
+                "messages": {
+                    "c5ec5c10-fac1-4814-88d5-88be6a22487b": {
+                        "id": "c5ec5c10-fac1-4814-88d5-88be6a22487b",
+                        "parentId": null,
+                        "childrenIds": [
+                            "fcdcb874-95b8-4254-b414-3a787be828ef"
+                        ],
+                        "role": "user",
+                        "content": "Приложен Excel-файл: M1_fact_card.xlsx. Используй только данные из файла(ов).\nОтветь на вопросы ниже. Формат ответа СТРОГО такой (одна строка на вопрос):\nQ1: <краткий ответ>\nQ2: <краткий ответ>\nЕсли ответа нет в документе — напиши «нет данных». Не выдумывай значения.\nВопросы:\nM1-Q1: Какова выручка компании за 2025 год?\nM1-Q2: Какова чистая прибыль за 2025 год?\nM1-Q3: Сколько сотрудников в компании?\nM1-Q4: Какова доля экспорта (в %)?\nM1-Q5: Какой код у основного склада?\nM1-Q6: Со сколькими странами-партнёрами работает компания?\nM1-Q7: Какой ИНН у компании?",
+                        "files": [
+                            {
+                                "type": "file",
+                                "file": {
+                                    "id": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                                    "user_id": "034f2143-a313-43ff-a3d6-3328e64b3d6b",
+                                    "hash": null,
+                                    "filename": "M1_fact_card.xlsx",
+                                    "data": {
+                                        "status": "completed"
+                                    },
+                                    "meta": {
+                                        "name": "M1_fact_card.xlsx",
+                                        "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                        "size": 5976,
+                                        "file_hash": "f7248e624beee274d0793a8a0aa25960ffa57d514ae84946daf7238076342757",
+                                        "data": {}
+                                    },
+                                    "created_at": 1797260632,
+                                    "updated_at": 1797260632,
+                                    "status": true,
+                                    "path": "s3://aiservice/11a1ef8f-c304-49c0-b317-5374c99d6bd3_M1_fact_card.xlsx"
+                                },
+                                "id": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                                "url": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                                "name": "M1_fact_card.xlsx",
+                                "status": "uploaded",
+                                "size": 5976,
+                                "error": "",
+                                "itemId": "c87c779a-ed37-4c90-a598-c0d10107ac28",
+                                "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            }
+                        ],
+                        "timestamp": 1797260631,
+                        "models": [
+                            "NESTLE/Qwen3.8-27B-FP8"
+                        ]
+                    },
+                    "fcdcb874-95b8-4254-b414-3a787be828ef": {
+                        "id": "fcdcb874-95b8-4254-b414-3a787be828ef",
+                        "parentId": "c5ec5c10-fac1-4814-88d5-88be6a22487b",
+                        "childrenIds": [],
+                        "role": "assistant",
+                        "content": "Q1: 8 432 190 500 руб.\nQ2: 587 320 400 руб.\nQ3: 1 842 чел.\nQ4: 23,7 %\nQ5: WS-7742-KL\nQ6: 14 стран\nQ7: 7712345678",
+                        "done": true,
+                        "model": "NESTLE/Qwen3.8-27B-FP8",
+                        "timestamp": 1797260637,
+                        "modelIdx": 0,
+                        "statusHistory": [
+                            {
+                                "action": "queries_generated",
+                                "queries": [],
+                                "done": false
+                            },
+                            {
+                                "action": "sources_retrieved",
+                                "count": 1,
+                                "done": true
+                            }
+                        ],
+                        "sources": [
+                            {
+                                "source": {
+                                    "type": "file",
+                                    "file": {
+                                        "id": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                                        "user_id": "034f2143-a313-43ff-a3d6-3328e64b3d6b",
+                                        "hash": null,
+                                        "filename": "M1_fact_card.xlsx",
+                                        "data": {
+                                            "status": "completed"
+                                        },
+                                        "meta": {
+                                            "name": "M1_fact_card.xlsx",
+                                            "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                            "size": 5976,
+                                            "file_hash": "f7248e624beee274d0793a8a0aa25960ffa57d514ae84946daf7238076342757",
+                                            "data": {}
+                                        },
+                                        "created_at": 1797260632,
+                                        "updated_at": 1797260632,
+                                        "status": true,
+                                        "path": "s3://aiservice/11a1ef8f-c304-49c0-b317-5374c99d6bd3_M1_fact_card.xlsx"
+                                    },
+                                    "id": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                                    "url": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                                    "name": "M1_fact_card.xlsx",
+                                    "status": "uploaded",
+                                    "size": 5976,
+                                    "error": "",
+                                    "itemId": "c87c779a-ed37-4c90-a598-c0d10107ac28",
+                                    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                },
+                                "document": [
+                                    "[Карточка компании!A1:C23] (table) cols: A, B, C\n| Показатель | Значение | Ед. изм. |\n| Название компании | ООО «Меридиан Плюс» |  |\n| ИНН | 7712345678 |  |\n| Год основания | 2008 |  |\n| Выручка 2025 | 8432190500 | руб. |\n| EBITDA 2025 | 1204553800 | руб. |\n| Чистая прибыль 2025 | 587320400 | руб. |\n| Число сотрудников | 1842 | чел. |\n| Доля экспорта | 23.7 | % |\n| Код основного склада | WS-7742-KL |  |\n| Стран-партнёров | 14 | стран |\n| Сертификат ISO | ISO-9001-2023 |  |\n| Директор | Ковалёв А. И. |  |\n| Юридический адрес | г. Москва, ул. Заводская, 12 |  |\n| Производственных линий | 6 | шт. |\n| Плановый рост 2026 | 11.5 | % |\n| Бюджет на НИОКР 2026 | 245000000 | руб. |\n| Площадь склада | 32400 | кв. м |\n| Машин в автопарке | 87 | шт. |\n| Система качества | TQM |  |\n| Аудитор | ООО «ФинЭкспертиза» |  |\n| Риск-рейтинг | A+ |  |\n| Номер годового отчёта | AR-2025-0117 |  |"
+                                ],
+                                "metadata": [
+                                    {
+                                        "file_id": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                                        "name": "M1_fact_card.xlsx",
+                                        "source": "M1_fact_card.xlsx"
+                                    }
+                                ]
+                            }
+                        ],
+                        "output": [
+                            {
+                                "type": "reasoning",
+                                "id": "r_4afec852693040bf946654a1",
+                                "status": "completed",
+                                "start_tag": "<think>",
+                                "end_tag": "</think>",
+                                "attributes": {
+                                    "type": "reasoning_content"
+                                },
+                                "content": [
+                                    {
+                                        "type": "output_text",
+                                        "text": "The user is asking me to answer questions based on the attached Excel file data. The context already provides the table content, so I can answer directly without needing to call any tools.\n\nLet me extract the answers:\n\nQ1: Выручка 2025 = 8432190500 руб.\nQ2: Чистая прибыль 2025 = 587320400 руб.\nQ3: Число сотрудников = 1842 чел.\nQ4: Доля экспорта = 23.7%\nQ5: Код основного склада = WS-7742-KL\nQ6: Стран-партнёров = 14 стран\nQ7: ИНН = 7712345678\n\nThe format should be one line per question.\n"
+                                    }
+                                ],
+                                "summary": null,
+                                "started_at": 1797260638.466049,
+                                "ended_at": 1797260640.6597977,
+                                "duration": 2
+                            },
+                            {
+                                "type": "message",
+                                "id": "msg_16364e85d54e4760a57e26b7",
+                                "status": "completed",
+                                "role": "assistant",
+                                "content": [
+                                    {
+                                        "type": "output_text",
+                                        "text": "Q1: 8 432 190 500 руб.\nQ2: 587 320 400 руб.\nQ3: 1 842 чел.\nQ4: 23,7 %\nQ5: WS-7742-KL\nQ6: 14 стран\nQ7: 7712345678"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Приложен Excel-файл: M1_fact_card.xlsx. Используй только данные из файла(ов).\nОтветь на вопросы ниже. Формат ответа СТРОГО такой (одна строка на вопрос):\nQ1: <краткий ответ>\nQ2: <краткий ответ>\nЕсли ответа нет в документе — напиши «нет данных». Не выдумывай значения.\nВопросы:\nM1-Q1: Какова выручка компании за 2025 год?\nM1-Q2: Какова чистая прибыль за 2025 год?\nM1-Q3: Сколько сотрудников в компании?\nM1-Q4: Какова доля экспорта (в %)?\nM1-Q5: Какой код у основного склада?\nM1-Q6: Со сколькими странами-партнёрами работает компания?\nM1-Q7: Какой ИНН у компании?"
+                }
+            ],
+            "files": [
+                {
+                    "type": "file",
+                    "file": {
+                        "id": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                        "user_id": "034f2143-a313-43ff-a3d6-3328e64b3d6b",
+                        "hash": null,
+                        "filename": "M1_fact_card.xlsx",
+                        "data": {
+                            "status": "completed"
+                        },
+                        "meta": {
+                            "name": "M1_fact_card.xlsx",
+                            "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            "size": 5976,
+                            "file_hash": "f7248e624beee274d0793a8a0aa25960ffa57d514ae84946daf7238076342757",
+                            "data": {}
+                        },
+                        "created_at": 1797260632,
+                        "updated_at": 1797260632,
+                        "status": true,
+                        "path": "s3://aiservice/11a1ef8f-c304-49c0-b317-5374c99d6bd3_M1_fact_card.xlsx"
+                    },
+                    "id": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                    "url": "11a1ef8f-c304-49c0-b317-5374c99d6bd3",
+                    "name": "M1_fact_card.xlsx",
+                    "status": "uploaded",
+                    "size": 5976,
+                    "error": "",
+                    "itemId": "c87c779a-ed37-4c90-a598-c0d10107ac28",
+                    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                }
+            ],
+            "tags": [],
+            "timestamp": 1797260637891,
+            "params": {}
+        },
+        "updated_at": 1797260641,
+        "created_at": 1797260637,
+        "share_id": null,
+        "archived": false,
+        "pinned": false,
+        "meta": {},
+        "variables": {},
+        "folder_id": null,
+        "tasks": null,
+        "summary": null,
+        "current_message_id": "fcdcb874-95b8-4254-b414-3a787be828ef",
+        "context_usage": {
+            "tokens": 671,
+            "estimated_tokens": 671,
+            "threshold": 13000,
+            "percent": 5,
+            "source": "estimated"
+        }
+    }
+]

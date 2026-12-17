@@ -1,0 +1,1084 @@
+{
+  "n_exports": 11,
+  "n_skipped": 0,
+  "skipped": [],
+  "approaches": [
+    "full_context",
+    "truncate_tool"
+  ],
+  "by_approach": {
+    "full_context": {
+      "n_questions": 4,
+      "n_hits": 0,
+      "accuracy": 0.0,
+      "latency_p50": null,
+      "latency_p90": null
+    },
+    "truncate_tool": {
+      "n_questions": 49,
+      "n_hits": 0,
+      "accuracy": 0.0,
+      "latency_p50": null,
+      "latency_p90": null
+    }
+  },
+  "by_scenario": {
+    "A1": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 5,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "A2": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 3,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "A3": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 6,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "A4": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 4,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "A5": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 5,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "M1": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 7,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "M2": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 5,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "M3": {
+      "full_context": {
+        "n_questions": 4,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 4,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "M4": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 5,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    },
+    "M5": {
+      "full_context": {
+        "n_questions": 0,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      },
+      "truncate_tool": {
+        "n_questions": 5,
+        "n_hits": 0,
+        "accuracy": 0.0,
+        "latency_p50": null,
+        "latency_p90": null
+      }
+    }
+  },
+  "by_question": {
+    "A1|A1-Q1": {
+      "truncate_tool": 0.0
+    },
+    "A1|A1-Q2": {
+      "truncate_tool": 0.0
+    },
+    "A1|A1-Q3": {
+      "truncate_tool": 0.0
+    },
+    "A1|A1-Q4": {
+      "truncate_tool": 0.0
+    },
+    "A1|A1-Q5": {
+      "truncate_tool": 0.0
+    },
+    "A2|A2-Q1": {
+      "truncate_tool": 0.0
+    },
+    "A2|A2-Q2": {
+      "truncate_tool": 0.0
+    },
+    "A2|A2-Q3": {
+      "truncate_tool": 0.0
+    },
+    "A3|A3-Q1": {
+      "truncate_tool": 0.0
+    },
+    "A3|A3-Q2": {
+      "truncate_tool": 0.0
+    },
+    "A3|A3-Q3": {
+      "truncate_tool": 0.0
+    },
+    "A3|A3-Q4": {
+      "truncate_tool": 0.0
+    },
+    "A3|A3-Q5": {
+      "truncate_tool": 0.0
+    },
+    "A3|A3-Q6": {
+      "truncate_tool": 0.0
+    },
+    "A4|A4-Q1": {
+      "truncate_tool": 0.0
+    },
+    "A4|A4-Q2": {
+      "truncate_tool": 0.0
+    },
+    "A4|A4-Q3": {
+      "truncate_tool": 0.0
+    },
+    "A4|A4-Q4": {
+      "truncate_tool": 0.0
+    },
+    "A5|A5-Q1": {
+      "truncate_tool": 0.0
+    },
+    "A5|A5-Q2": {
+      "truncate_tool": 0.0
+    },
+    "A5|A5-Q3": {
+      "truncate_tool": 0.0
+    },
+    "A5|A5-Q4": {
+      "truncate_tool": 0.0
+    },
+    "A5|A5-Q5": {
+      "truncate_tool": 0.0
+    },
+    "M1|M1-Q1": {
+      "truncate_tool": 0.0
+    },
+    "M1|M1-Q2": {
+      "truncate_tool": 0.0
+    },
+    "M1|M1-Q3": {
+      "truncate_tool": 0.0
+    },
+    "M1|M1-Q4": {
+      "truncate_tool": 0.0
+    },
+    "M1|M1-Q5": {
+      "truncate_tool": 0.0
+    },
+    "M1|M1-Q6": {
+      "truncate_tool": 0.0
+    },
+    "M1|M1-Q7": {
+      "truncate_tool": 0.0
+    },
+    "M2|M2-Q1": {
+      "truncate_tool": 0.0
+    },
+    "M2|M2-Q2": {
+      "truncate_tool": 0.0
+    },
+    "M2|M2-Q3": {
+      "truncate_tool": 0.0
+    },
+    "M2|M2-Q4": {
+      "truncate_tool": 0.0
+    },
+    "M2|M2-Q5": {
+      "truncate_tool": 0.0
+    },
+    "M3|M3-Q1": {
+      "full_context": 0.0,
+      "truncate_tool": 0.0
+    },
+    "M3|M3-Q2": {
+      "full_context": 0.0,
+      "truncate_tool": 0.0
+    },
+    "M3|M3-Q3": {
+      "full_context": 0.0,
+      "truncate_tool": 0.0
+    },
+    "M3|M3-Q4": {
+      "full_context": 0.0,
+      "truncate_tool": 0.0
+    },
+    "M4|M4-Q1": {
+      "truncate_tool": 0.0
+    },
+    "M4|M4-Q2": {
+      "truncate_tool": 0.0
+    },
+    "M4|M4-Q3": {
+      "truncate_tool": 0.0
+    },
+    "M4|M4-Q4": {
+      "truncate_tool": 0.0
+    },
+    "M4|M4-Q5": {
+      "truncate_tool": 0.0
+    },
+    "M5|M5-Q1": {
+      "truncate_tool": 0.0
+    },
+    "M5|M5-Q2": {
+      "truncate_tool": 0.0
+    },
+    "M5|M5-Q3": {
+      "truncate_tool": 0.0
+    },
+    "M5|M5-Q4": {
+      "truncate_tool": 0.0
+    },
+    "M5|M5-Q5": {
+      "truncate_tool": 0.0
+    }
+  },
+  "details": [
+    {
+      "scenario": "A1",
+      "qid": "A1-Q1",
+      "q_type": "numeric",
+      "expected": "13070000",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A1",
+      "qid": "A1-Q2",
+      "q_type": "text",
+      "expected": "2024-Q3",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A1",
+      "qid": "A1-Q3",
+      "q_type": "numeric",
+      "expected": "1060000",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A1",
+      "qid": "A1-Q4",
+      "q_type": "numeric",
+      "expected": "1400000",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A1",
+      "qid": "A1-Q5",
+      "q_type": "numeric",
+      "expected": "1080000",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A2",
+      "qid": "A2-Q1",
+      "q_type": "absent",
+      "expected": "",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A2",
+      "qid": "A2-Q2",
+      "q_type": "absent",
+      "expected": "",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A2",
+      "qid": "A2-Q3",
+      "q_type": "absent",
+      "expected": "",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A3",
+      "qid": "A3-Q1",
+      "q_type": "text",
+      "expected": "0012745",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A3",
+      "qid": "A3-Q2",
+      "q_type": "numeric",
+      "expected": "1234567.89",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A3",
+      "qid": "A3-Q3",
+      "q_type": "numeric",
+      "expected": "12.5",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A3",
+      "qid": "A3-Q4",
+      "q_type": "text",
+      "expected": "31.12.2025",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A3",
+      "qid": "A3-Q5",
+      "q_type": "text",
+      "expected": "40817810500012345678",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A3",
+      "qid": "A3-Q6",
+      "q_type": "text",
+      "expected": "AB-000099-X",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A4",
+      "qid": "A4-Q1",
+      "q_type": "numeric",
+      "expected": "180460",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A4",
+      "qid": "A4-Q2",
+      "q_type": "numeric",
+      "expected": "45900",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A4",
+      "qid": "A4-Q3",
+      "q_type": "numeric",
+      "expected": "5",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A4",
+      "qid": "A4-Q4",
+      "q_type": "text",
+      "expected": "Электроника",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A5",
+      "qid": "A5-Q1",
+      "q_type": "numeric",
+      "expected": "6234",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A5",
+      "qid": "A5-Q2",
+      "q_type": "numeric",
+      "expected": "7771",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A5",
+      "qid": "A5-Q3",
+      "q_type": "numeric",
+      "expected": "8459",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A5",
+      "qid": "A5-Q4",
+      "q_type": "numeric",
+      "expected": "9138",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "A5",
+      "qid": "A5-Q5",
+      "q_type": "numeric",
+      "expected": "9673",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M1",
+      "qid": "M1-Q1",
+      "q_type": "numeric",
+      "expected": "8432190500",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M1",
+      "qid": "M1-Q2",
+      "q_type": "numeric",
+      "expected": "587320400",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M1",
+      "qid": "M1-Q3",
+      "q_type": "numeric",
+      "expected": "1842",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M1",
+      "qid": "M1-Q4",
+      "q_type": "numeric",
+      "expected": "23.7",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M1",
+      "qid": "M1-Q5",
+      "q_type": "text",
+      "expected": "WS-7742-KL",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M1",
+      "qid": "M1-Q6",
+      "q_type": "numeric",
+      "expected": "14",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M1",
+      "qid": "M1-Q7",
+      "q_type": "text",
+      "expected": "7712345678",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M2",
+      "qid": "M2-Q1",
+      "q_type": "numeric",
+      "expected": "472391.5",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M2",
+      "qid": "M2-Q2",
+      "q_type": "text",
+      "expected": "Соловьёва М.",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M2",
+      "qid": "M2-Q3",
+      "q_type": "text",
+      "expected": "Калининградская область",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M2",
+      "qid": "M2-Q4",
+      "q_type": "numeric",
+      "expected": "15680",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M2",
+      "qid": "M2-Q5",
+      "q_type": "numeric",
+      "expected": "3500",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q1",
+      "q_type": "numeric",
+      "expected": "3629000",
+      "approach": "full_context",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q2",
+      "q_type": "text",
+      "expected": "Центр",
+      "approach": "full_context",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q3",
+      "q_type": "numeric",
+      "expected": "546630",
+      "approach": "full_context",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q4",
+      "q_type": "numeric",
+      "expected": "11157000",
+      "approach": "full_context",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q1",
+      "q_type": "numeric",
+      "expected": "3629000",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q2",
+      "q_type": "text",
+      "expected": "Центр",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q3",
+      "q_type": "numeric",
+      "expected": "546630",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M3",
+      "qid": "M3-Q4",
+      "q_type": "numeric",
+      "expected": "11157000",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M4",
+      "qid": "M4-Q1",
+      "q_type": "numeric",
+      "expected": "3137250.0",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M4",
+      "qid": "M4-Q2",
+      "q_type": "numeric",
+      "expected": "500",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M4",
+      "qid": "M4-Q3",
+      "q_type": "numeric",
+      "expected": "1183031.25",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M4",
+      "qid": "M4-Q4",
+      "q_type": "numeric",
+      "expected": "1046.05",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M4",
+      "qid": "M4-Q5",
+      "q_type": "text",
+      "expected": "Товар-0359",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M5",
+      "qid": "M5-Q1",
+      "q_type": "text",
+      "expected": "NRU.VOR - I - PD1363.4",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M5",
+      "qid": "M5-Q2",
+      "q_type": "text",
+      "expected": "Попов Д.",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M5",
+      "qid": "M5-Q3",
+      "q_type": "numeric",
+      "expected": "4",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M5",
+      "qid": "M5-Q4",
+      "q_type": "numeric",
+      "expected": "14",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    },
+    {
+      "scenario": "M5",
+      "qid": "M5-Q5",
+      "q_type": "text",
+      "expected": "Хомякова Н",
+      "approach": "truncate_tool",
+      "run": "run1",
+      "hit": 0,
+      "answered": false,
+      "segment_scoring": false,
+      "answer_snippet": "",
+      "meta_latency": null,
+      "prompt_tokens": null
+    }
+  ]
+}

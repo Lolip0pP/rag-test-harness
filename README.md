@@ -262,7 +262,60 @@ exact match + latency + compression_check (детект bad render).
 python -m vision_bench.main                  # все файлы
 python -m vision_bench.main --files V3-S1    # только выбранные
 python -m vision_bench.main --workers 4      # параллельных запросов
+python -m vision_bench.main --dpis 150 200   # матрица DPI за один прогон
+python -m vision_bench.main --judge          # LLM-судья для промахов exact match
 ```
+
+### Категории контента (text / table / chart / image)
+
+Каждый вопрос в `vision_questions.db.json` несёт опциональное поле
+`"category"`: `text` | `table` | `chart` | `image`. Вопросы без поля
+(напр. STMT-TB-1) попадают в бакет `unknown` — обратная совместимость
+со старыми БД и прогонами. `evaluate.py` и HTML-отчёт дают все метрики
+(`accuracy_all`, `accuracy_good`, `fallback_rate`, `latency_p50/p95`)
+в разрезе каждой категории и каждого DPI матрицы.
+
+### LLM-as-a-Judge для промахов exact_match
+
+Детерминированный exact match ненадёжен для графиков/картинок (значение
+на месте, но сопоставлено не тому объекту). Флаг `--judge` (env
+`VISION_JUDGE=1`) включает судью ТОЛЬКО для промахов
+категорий `VISION_JUDGE_CATEGORIES` (по умолчанию `chart,image`):
+предпочтительная модель — `CLOUD/GLM-5.3-Flash` (env
+`VISION_JUDGE_MODEL`); если её нет в каталоге LiteLLM — fallback на
+`JUDGE_MODEL` (NESTLE/Qwen3.6) только после явного подтверждения в
+консоли `[y/N]` (для CI — `VISION_JUDGE_ALLOW_FALLBACK=1`; отказ —
+судья отключается, exact match продолжает работать):
+`accuracy_all` (exact) остаётся первичной метрикой, рядом считается
+`accuracy_all_judge` (exact ∪ judge-спасённые промахи). См.
+`vision_bench/evaluation/judge.py`.
+
+### Внешний сабсет ParseBench
+
+```bash
+python -m vision_bench.import_benchmark --dry-run       # план без скачивания PDF
+python -m vision_bench.import_benchmark                 # 15 стр. x 4 категории = 60
+python -m vision_bench.import_benchmark --per-category 10
+```
+
+Стратифицированный сабсет [llamaindex/ParseBench](https://huggingface.co/datasets/llamaindex/ParseBench):
+поровну text / table / chart / image-layout, PDF — в
+`ground_truth/vision_docs/ext_bench/`, факты — в `vision_questions.db.json`
+(префикс `EXT-`, реимпорт заменяет только EXT-записи). Сетевая ошибка
+-> SystemExit с кратким сообщением.
+
+### Метрики
+
+| Метрика | Описание |
+|---|---|
+| `accuracy_all` | Доля correct (все страницы) |
+| `accuracy_good` | Доля correct (только good pages, без bad_render) |
+| `fallback_rate` | Доля bad_render страниц (compression ratio ≥ 6.0) |
+| `latency_p50/p95` | Wall-clock на страницу (ms) |
+| `accuracy_*_judge` | То же с judge-спасением промахов (при --judge) |
+
+Все метрики даются: общим итогом, по категориям (`by_category`),
+по DPI (`by_dpi`, внутри — по категориям).
 
 ### Структура
 
@@ -284,14 +337,14 @@ vision_bench/
   tests/              # 18 тестов
 ```
 
-### Метрики
+### Реальные (не сгенерированные) документы
 
-| Метрика | Описание |
-|---|---|
-| `accuracy_all` | Доля correct (все страницы) |
-| `accuracy_good` | Доля correct (только good pages, без bad_render) |
-| `fallback_rate` | Доля bad_render страниц (compression ratio ≥ 6.0) |
-| `latency_p50/p95` | Wall-clock на страницу (ms) |
+Файл кладётся в `ground_truth/vision_docs/`, запись с эталонными фактами —
+в `ground_truth/vision_questions.db.json` (пример: `STMT-TB-1` — реальная
+выписка, 403 стр.). Для многостраничных документов факт можно привязать
+к конкретной странице — поле `"page": N` (1-based) в вопросе; без поля
+факт проверяется на каждой странице (как в корпусе v3). Smoke-прогон
+первых N страниц: `python -m vision_bench.main --files STMT-TB-1 --pages 3`.
 
 ### Env (добавить в `.env`)
 

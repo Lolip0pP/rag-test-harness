@@ -23,14 +23,15 @@ except ImportError:  # pragma: no cover — только для ранней о�
     fitz = None
 
 
-def _render_single_process(pdf_bytes: bytes, first: int, last: int) -> list:
+def _render_single_process(pdf_bytes: bytes, first: int, last: int,
+                           dpi: int = None) -> list:
     """Single-process fallback (Windows-safe, для малых PDF)."""
     if fitz is None:
         raise RuntimeError("pymupdf not installed (pip install pymupdf)")
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
     out = []
     try:
-        dpi = config.PDF_DPI
+        dpi = dpi or config.PDF_DPI
         for p in range(first, last + 1):
             page = doc[p - 1]
             pix = page.get_pixmap(dpi=dpi)
@@ -57,19 +58,21 @@ def _pdf_page_count(pdf_bytes: bytes) -> int:
 def _render_chunk_worker(args: tuple) -> list:
     """Воркер-процесс: один чанк -> список (page_idx, png_bytes).
 
-    args: (pdf_bytes, first, last) — 1-based границы страниц (включительно).
+    args: (pdf_bytes, first, last[, dpi]) — 1-based границы страниц
+    (включительно) и опциональный DPI матрицы (None -> config.PDF_DPI).
     Возвращает list[(page_idx_1based, png_bytes)] в порядке страниц.
 
     Каждый воркер открывает СВОЙ fitz-документ (отдельный MuPDF-экземпляр,
     нет общих состояний между процессами). GIL не мешает: процессы.
     """
-    pdf_bytes, first, last = args
+    pdf_bytes, first, last = args[:3]
+    dpi = args[3] if len(args) > 3 else None
     if fitz is None:
         raise RuntimeError("pymupdf not installed (pip install pymupdf)")
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
     out = []
     try:
-        dpi = config.PDF_DPI
+        dpi = dpi or config.PDF_DPI
         # fitz page indices: 0-based. first/last — 1-based (включительно).
         for p in range(first, last + 1):
             page = doc[p - 1]
@@ -80,7 +83,7 @@ def _render_chunk_worker(args: tuple) -> list:
     return out
 
 
-def render_pdf_streaming(pdf_bytes: bytes):
+def render_pdf_streaming(pdf_bytes: bytes, dpi: int = None):
     """Стриминговый рендер: ProcessPoolExecutor(RENDER_WORKERS), yield (idx, png) по мере готовности.
 
     Архитектура:
@@ -94,6 +97,7 @@ def render_pdf_streaming(pdf_bytes: bytes):
     Yield: (page_idx_1based, png_bytes) в порядке ГОТОВНОСТИ чанков (не строго
     по порядку страниц — порядок восстановит consumer через idx).
     """
+    dpi = dpi or config.PDF_DPI
     t0 = time.time()
     n_pages = _pdf_page_count(pdf_bytes)
     if n_pages == 0:
@@ -110,7 +114,7 @@ def render_pdf_streaming(pdf_bytes: bytes):
 
     log.info(
         "RENDER START  pages=%d  chunks=%d  dpi=%d  workers=%d (ProcessPool)",
-        n_pages, len(ranges), config.PDF_DPI, K,
+        n_pages, len(ranges), dpi, K,
     )
 
     t_wait_start = time.time()
@@ -122,20 +126,26 @@ def render_pdf_streaming(pdf_bytes: bytes):
     done_chunks = 0
     use_multiprocess = (config.RENDER_WORKERS > 1 and n_pages > 1)
     if not use_multiprocess:
-        # Single-process fallback (Windows-safe)
+        # Single-process fallback (Windows-safe).
+        # ВАЖНО: release семафора в finally — иначе генератор, не дочитанный
+        # до конца (или ранний return), утекает permit и вешает следующие
+        # рендеры (CPU_LIMIT=4; найдено тестами блока A).
         log.info("  using single-process render (small PDF or Windows)")
-        pages = _render_single_process(pdf_bytes, 1, n_pages)
-        for p, png in pages:
-            yield (p, png)
+        try:
+            pages = _render_single_process(pdf_bytes, 1, n_pages, dpi=dpi)
+            for p, png in pages:
+                yield (p, png)
+        finally:
+            config.cpu_semaphore.release()
         t_render_wall = time.time() - t0
         log.info("RENDER DONE  pages=%d  wall=%.2fs  dpi=%d",
-                 n_pages, t_render_wall, config.PDF_DPI)
+                 n_pages, t_render_wall, dpi)
         return
 
     try:
         with ProcessPoolExecutor(max_workers=K, mp_context=None) as ex:
             futs = {
-                ex.submit(_render_chunk_worker, (pdf_bytes, a, b)): (i + 1, a, b)
+                ex.submit(_render_chunk_worker, (pdf_bytes, a, b, dpi)): (i + 1, a, b)
                 for i, (a, b) in enumerate(ranges)
             }
             for fut in as_completed(futs):
@@ -156,5 +166,5 @@ def render_pdf_streaming(pdf_bytes: bytes):
     t_render_wall = time.time() - t0
     log.info(
         "RENDER DONE  pages=%d  chunks=%d  wall=%.2fs  dpi=%d",
-        n_pages, done_chunks, t_render_wall, config.PDF_DPI,
+        n_pages, done_chunks, t_render_wall, dpi,
     )

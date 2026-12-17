@@ -29,6 +29,27 @@ _NEMOTRON_TAGS_RE = re.compile(
     re.DOTALL,
 )
 
+# M1: построчные служебные токены Nemotron, которые ОСТАЮТСЯ в markdown-теле
+# (в отличие от шапки <s><s><predict_*>): координаты bbox, semantic-class, и
+# прочие control-теги. Они ломают substring-матч (ложные промахи) и завышают
+# compression ratio, потому их счищаем ДО нормализации/оценки.
+#   <x_0.2666>  <y_0.0945>  <class_Title>  <predict_bbox>  <noprint> ...
+_COORD_TOKEN_RE = re.compile(
+    r"<(?:x|y)_[\d.]+>|<class_[A-Za-z0-9_\-]+>|"
+    r"<predict_(?:bbox|classes|text_in_pic)>|<noprint>|</?noprint>"
+)
+
+
+def strip_coord_tokens(text: str) -> str:
+    """Убирает координатные/классовые токены из markdown-тела (M1).
+
+    Оставляет нормальный текст, таблицы, \\begin{tabular} и т.п. Только
+    служебные токены вида <x_..>/<y_..>/<class_..> и control-теги.
+    """
+    if not text:
+        return text
+    return _COORD_TOKEN_RE.sub("", text)
+
 
 def parse_nemotron_output(raw: str) -> str:
     """Извлекает markdown из ответа Nemotron.
@@ -47,17 +68,19 @@ def parse_nemotron_output(raw: str) -> str:
         text = text[m.end():]
         # Убрать <end> в конце (если есть)
         text = _NEMOTRON_FOOTER_RE.sub("", text)
-        return text.strip()
+        return strip_coord_tokens(text.strip())
 
     # 2. Альтернативный: теги в начале, но без <s><s>
     m2 = _NEMOTRON_TAGS_RE.match(text)
     if m2:
         text = text[m2.end():]
         text = _NEMOTRON_FOOTER_RE.sub("", text)
-        return text.strip()
+        return strip_coord_tokens(text.strip())
 
-    # 3. Fallback: нет тегов — возвращаем как есть (markdown напрямую)
-    return text.strip()
+    # 3. Fallback: нет тегов — возвращаем как есть (markdown напрямую).
+    # M1: чистим координатные токены во всех случаях (модель могла их вставить
+    # и в «чистый» markdown).
+    return strip_coord_tokens(text.strip())
 
 
 def is_nemotron_format(raw: str) -> bool:

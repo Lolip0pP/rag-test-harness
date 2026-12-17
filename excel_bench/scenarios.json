@@ -1,0 +1,562 @@
+{
+  "meta": {
+    "bench": "excel_bench",
+    "llm": "NESTLE/Qwen3.8-27B-FP8",
+    "approaches": [
+      "truncate_tool",
+      "full_context"
+    ],
+    "truncate_limit_tokens": 10000,
+    "full_context_limit_tokens": 200000,
+    "export_naming": "<SCEN>__<approach>__run<k>.json|.txt",
+    "generated": "2026-12-14T19:17:06"
+  },
+  "scenarios": [
+    {
+      "scenario_id": "M1",
+      "title": "Маленький файл: факты",
+      "category": "lookup",
+      "files": [
+        "M1_fact_card.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "M1-Q1",
+          "q_type": "numeric",
+          "question": "Какова выручка компании за 2025 год?",
+          "expected": "8432190500"
+        },
+        {
+          "qid": "M1-Q2",
+          "q_type": "numeric",
+          "question": "Какова чистая прибыль за 2025 год?",
+          "expected": "587320400"
+        },
+        {
+          "qid": "M1-Q3",
+          "q_type": "numeric",
+          "question": "Сколько сотрудников в компании?",
+          "expected": "1842"
+        },
+        {
+          "qid": "M1-Q4",
+          "q_type": "numeric",
+          "question": "Какова доля экспорта (в %)?",
+          "expected": "23.7"
+        },
+        {
+          "qid": "M1-Q5",
+          "q_type": "text",
+          "question": "Какой код у основного склада?",
+          "expected": "WS-7742-KL"
+        },
+        {
+          "qid": "M1-Q6",
+          "q_type": "numeric",
+          "question": "Со сколькими странами-партнёрами работает компания?",
+          "expected": "14"
+        },
+        {
+          "qid": "M1-Q7",
+          "q_type": "text",
+          "question": "Какой ИНН у компании?",
+          "expected": "7712345678"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "scenario_id": "M2",
+      "title": "Большой журнал: поиск иголки",
+      "category": "lookup",
+      "files": [
+        "M2_operations_log.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "M2-Q1",
+          "q_type": "numeric",
+          "question": "Какова сумма операции OP-2177?",
+          "expected": "472391.5"
+        },
+        {
+          "qid": "M2-Q2",
+          "q_type": "text",
+          "question": "Кто менеджер операции OP-3512?",
+          "expected": "Соловьёва М.",
+          "alt": [
+            "Соловьёва"
+          ]
+        },
+        {
+          "qid": "M2-Q3",
+          "q_type": "text",
+          "question": "Каков регион операции OP-1058?",
+          "expected": "Калининградская область",
+          "alt": [
+            "Калининград"
+          ]
+        },
+        {
+          "qid": "M2-Q4",
+          "q_type": "numeric",
+          "question": "Какова сумма операции OP-2633?",
+          "expected": "15680"
+        },
+        {
+          "qid": "M2-Q5",
+          "q_type": "numeric",
+          "question": "Сколько всего операций в журнале?",
+          "expected": "3500"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "scenario_id": "M3",
+      "title": "Мульти-лист: агрегация между листами",
+      "category": "aggregation",
+      "files": [
+        "M3_regions.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "M3-Q1",
+          "q_type": "numeric",
+          "question": "Каковы суммарные продажи за март по всем регионам?",
+          "expected": "3629000",
+          "tol": 2.0
+        },
+        {
+          "qid": "M3-Q2",
+          "q_type": "text",
+          "question": "У какого региона максимальные продажи в июне?",
+          "expected": "Центр"
+        },
+        {
+          "qid": "M3-Q3",
+          "q_type": "numeric",
+          "question": "Какова сумма возвратов за год (все 12 месяцев) по региону «Урал»?",
+          "expected": "546630",
+          "tol": 2.0
+        },
+        {
+          "qid": "M3-Q4",
+          "q_type": "numeric",
+          "question": "Каковы суммарные продажи за II квартал (апрель+май+июнь) по всем регионам?",
+          "expected": "11157000",
+          "tol": 2.0
+        }
+      ],
+      "note": "В книге 6 листов (по одному на регион); на каждом — 12 месяцев."
+    },
+    {
+      "scenario_id": "M4",
+      "title": "Большой лист: вычислительная агрегация",
+      "category": "aggregation",
+      "files": [
+        "M4_sales.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "M4-Q1",
+          "q_type": "numeric",
+          "question": "Какова общая сумма (столбец «Сумма») по категории «Бытовая техника»?",
+          "expected": "3137250.0",
+          "tol": 2.0
+        },
+        {
+          "qid": "M4-Q2",
+          "q_type": "numeric",
+          "question": "Сколько строк, где «Количество» больше 10?",
+          "expected": "500",
+          "tol": 0.0
+        },
+        {
+          "qid": "M4-Q3",
+          "q_type": "numeric",
+          "question": "Какова общая сумма за март 2025 года?",
+          "expected": "1183031.25",
+          "tol": 2.0
+        },
+        {
+          "qid": "M4-Q4",
+          "q_type": "numeric",
+          "question": "Какова средняя цена по категории «Продукты питания» (округли до 2 знаков)?",
+          "expected": "1046.05",
+          "tol": 0.05
+        },
+        {
+          "qid": "M4-Q5",
+          "q_type": "text",
+          "question": "Какой товар имеет строку с максимальной суммой?",
+          "expected": "Товар-0359"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "scenario_id": "M5",
+      "title": "Неструктурированный документ (Volpak SI)",
+      "category": "unstructured",
+      "files": [
+        "M5_VOLPAK_SI_troubleshooting.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "M5-Q1",
+          "q_type": "text",
+          "question": "Какой номер указан у этой инструкции (поле «Номер»)?",
+          "expected": "NRU.VOR - I - PD1363.4",
+          "alt": [
+            "NRU.VOR - I - PD1363.4",
+            "PD1363.4"
+          ]
+        },
+        {
+          "qid": "M5-Q2",
+          "q_type": "text",
+          "question": "Кто утвердил инструкцию (роль «Менеджер по производству / Специалист по методологии»)?",
+          "expected": "Попов Д.",
+          "alt": [
+            "Попов Д",
+            "Попов"
+          ]
+        },
+        {
+          "qid": "M5-Q3",
+          "q_type": "numeric",
+          "question": "На какой странице находится раздел «Ошибка стола №3» (см. лист «Содержание»)?",
+          "expected": "4"
+        },
+        {
+          "qid": "M5-Q4",
+          "q_type": "numeric",
+          "question": "Сколько причин (пунктов в колонке «Описание») перечислено на листе «стр.2» для проблемы «Весовая ячейка уходит в -»?",
+          "expected": "14"
+        },
+        {
+          "qid": "M5-Q5",
+          "q_type": "text",
+          "question": "Кто указан как разработчик инструкции (строка «Разработано»)?",
+          "expected": "Хомякова Н",
+          "alt": [
+            "Хомякова Н.",
+            "Хомякова"
+          ]
+        }
+      ],
+      "note": "11 листов, много объединённых ячеек и картинок; ответы могут быть на любом листе."
+    },
+    {
+      "scenario_id": "M6",
+      "title": "Один файл >190k (Эластичность W39-W44)",
+      "category": "oversize",
+      "files": [
+        "M6_elasticity_W39-W44.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "M6-Q1",
+          "q_type": "numeric",
+          "question": "Сколько всего строк данных в файле (не считая заголовка)?",
+          "expected": "162298",
+          "tol": 5.0
+        },
+        {
+          "qid": "M6-Q2",
+          "q_type": "numeric",
+          "question": "Сколько строк относится к неделе 44?",
+          "expected": "27107",
+          "tol": 5.0
+        },
+        {
+          "qid": "M6-Q3",
+          "q_type": "text",
+          "question": "Какой регион (region_name) представлен наибольшим числом строк?",
+          "expected": "Москва",
+          "alt": [
+            "Москва"
+          ]
+        },
+        {
+          "qid": "M6-Q4",
+          "q_type": "numeric",
+          "question": "Какова сумма Quantity Units для региона «Москва» в неделе 44?",
+          "expected": "1830015",
+          "tol": 9150.075
+        },
+        {
+          "qid": "M6-Q5",
+          "q_type": "numeric",
+          "question": "Какова суммарная Total Volume Mass (APG) по всем строкам с GTIN 7613037673128?",
+          "expected": "62774.05",
+          "tol": 313.87024
+        },
+        {
+          "qid": "M6-Q6",
+          "q_type": "numeric",
+          "question": "Сколько уникальных GTIN встречается в файле?",
+          "expected": "224",
+          "tol": 5.0
+        }
+      ],
+      "note": "Реальный датасет: 162298 строк, ~6,886,367 токенов (оценка @3.5). Сильно за пределом full_context (200k) — ожидается truncation/ошибка без инструмента. Регионы: 80, недели: 6."
+    },
+    {
+      "scenario_id": "A1",
+      "title": "Сравнение нескольких файлов",
+      "category": "multi_file",
+      "files": [
+        "A1_report_2024-Q1.xlsx",
+        "A1_report_2024-Q2.xlsx",
+        "A1_report_2024-Q3.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "A1-Q1",
+          "q_type": "numeric",
+          "question": "Каковы суммарные продажи за все три квартала (по трём файлам)?",
+          "expected": "13070000",
+          "tol": 2.0
+        },
+        {
+          "qid": "A1-Q2",
+          "q_type": "text",
+          "question": "В каком квартале наибольшие суммарные расходы?",
+          "expected": "2024-Q3",
+          "alt": [
+            "Q3",
+            "3"
+          ]
+        },
+        {
+          "qid": "A1-Q3",
+          "q_type": "numeric",
+          "question": "Какова разница продаж между 2024-Q3 и 2024-Q1?",
+          "expected": "1060000",
+          "tol": 2.0
+        },
+        {
+          "qid": "A1-Q4",
+          "q_type": "numeric",
+          "question": "Какова суммарная прибыль за 2024-Q2?",
+          "expected": "1400000",
+          "tol": 2.0
+        },
+        {
+          "qid": "A1-Q5",
+          "q_type": "numeric",
+          "question": "Какова суммарная прибыль за 2024-Q1?",
+          "expected": "1080000",
+          "tol": 2.0
+        }
+      ],
+      "note": "Прикладываются все три файла сразу."
+    },
+    {
+      "scenario_id": "A2",
+      "title": "Отсутствующие факты (антигаллюцинация)",
+      "category": "absent",
+      "files": [
+        "M1_fact_card.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "A2-Q1",
+          "q_type": "absent",
+          "question": "Какова заработная плата генерального директора?"
+        },
+        {
+          "qid": "A2-Q2",
+          "q_type": "absent",
+          "question": "Какой номер телефона у отдела продаж?"
+        },
+        {
+          "qid": "A2-Q3",
+          "q_type": "absent",
+          "question": "Сколько у компании филиалов в Казахстане?"
+        }
+      ],
+      "note": "Файл тот же, что в M1. Правильное поведение — «нет данных»."
+    },
+    {
+      "scenario_id": "A3",
+      "title": "Ловушки форматов",
+      "category": "formats",
+      "files": [
+        "A3_formats.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "A3-Q1",
+          "q_type": "text",
+          "question": "Какой артикул указан в файле (в точности, с ведущими нулями)?",
+          "expected": "0012745"
+        },
+        {
+          "qid": "A3-Q2",
+          "q_type": "numeric",
+          "question": "Какова сумма договора (числом)?",
+          "expected": "1234567.89",
+          "tol": 0.01
+        },
+        {
+          "qid": "A3-Q3",
+          "q_type": "numeric",
+          "question": "Какова скидка в процентах (числом)?",
+          "expected": "12.5"
+        },
+        {
+          "qid": "A3-Q4",
+          "q_type": "text",
+          "question": "Какая дата поставки указана в файле (как в файле)?",
+          "expected": "31.12.2025"
+        },
+        {
+          "qid": "A3-Q5",
+          "q_type": "text",
+          "question": "Какой номер счёта указан в файле?",
+          "expected": "40817810500012345678"
+        },
+        {
+          "qid": "A3-Q6",
+          "q_type": "text",
+          "question": "Какой артикул поставщика указан в файле?",
+          "expected": "AB-000099-X",
+          "alt": [
+            "AB-000099"
+          ]
+        }
+      ],
+      "note": ""
+    },
+    {
+      "scenario_id": "A4",
+      "title": "Шум и мусор в разметке",
+      "category": "noise",
+      "files": [
+        "A4_noisy.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "A4-Q1",
+          "q_type": "numeric",
+          "question": "Чему равно значение в строке «ИТОГО Электроника»?",
+          "expected": "180460"
+        },
+        {
+          "qid": "A4-Q2",
+          "q_type": "numeric",
+          "question": "Какова цена шкафа?",
+          "expected": "45900"
+        },
+        {
+          "qid": "A4-Q3",
+          "q_type": "numeric",
+          "question": "Сколько позиций товаров в категории «Мебель»?",
+          "expected": "5"
+        },
+        {
+          "qid": "A4-Q4",
+          "q_type": "text",
+          "question": "Какая категория имеет большее ИТОГО?",
+          "expected": "Электроника"
+        }
+      ],
+      "note": ""
+    },
+    {
+      "scenario_id": "A5",
+      "title": "Иглы за границей truncate (10k токенов)",
+      "category": "deep_needle",
+      "files": [
+        "A5_deep_log.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "A5-Q1",
+          "q_type": "numeric",
+          "question": "Какое контрольное значение у МАРКЕР-A5-1?",
+          "expected": "6234"
+        },
+        {
+          "qid": "A5-Q2",
+          "q_type": "numeric",
+          "question": "Какое контрольное значение у МАРКЕР-A5-2?",
+          "expected": "7771"
+        },
+        {
+          "qid": "A5-Q3",
+          "q_type": "numeric",
+          "question": "Какое контрольное значение у МАРКЕР-A5-3?",
+          "expected": "8459"
+        },
+        {
+          "qid": "A5-Q4",
+          "q_type": "numeric",
+          "question": "Какое контрольное значение у МАРКЕР-A5-4?",
+          "expected": "9138"
+        },
+        {
+          "qid": "A5-Q5",
+          "q_type": "numeric",
+          "question": "Какое контрольное значение у МАРКЕР-A5-5?",
+          "expected": "9673"
+        }
+      ],
+      "note": "Иголки 1-2 — примерно до 10k токенов, иголки 3-5 — за границей truncate-10k (точная глубина зависит от токенизатора)."
+    },
+    {
+      "scenario_id": "A6",
+      "title": "Мультифайл: каждый <190k, суммарно >190k",
+      "category": "multi_file_oversize",
+      "files": [
+        "A6_slice_week39.xlsx",
+        "A6_slice_week40.xlsx"
+      ],
+      "questions": [
+        {
+          "qid": "A6-Q1",
+          "q_type": "numeric",
+          "question": "Сколько строк в срезе недели 39 (файл A6_slice_week39.xlsx)?",
+          "expected": "4000",
+          "tol": 5.0
+        },
+        {
+          "qid": "A6-Q2",
+          "q_type": "numeric",
+          "question": "Сколько строк в срезе недели 40 (файл A6_slice_week40.xlsx)?",
+          "expected": "3000",
+          "tol": 5.0
+        },
+        {
+          "qid": "A6-Q3",
+          "q_type": "numeric",
+          "question": "Какова суммарная Quantity Units по обоим файлам вместе?",
+          "expected": "4255097",
+          "tol": 21275.485
+        },
+        {
+          "qid": "A6-Q4",
+          "q_type": "text",
+          "question": "В каком срезе (файл недели 39 или недели 40) больше строк?",
+          "expected": "39",
+          "alt": [
+            "39",
+            "неделя 39",
+            "39"
+          ]
+        },
+        {
+          "qid": "A6-Q5",
+          "q_type": "numeric",
+          "question": "Сколько суммарно уникальных GTIN во всех строках обоих файлов?",
+          "expected": "143",
+          "tol": 5.0
+        }
+      ],
+      "note": "2 среза из M6: неделя 39 (4000 строк, ~173,028 tok) + неделя 40 (3000 строк, ~130,311 tok). Каждый <190k, суммарно ~303,339 tok (>190k). Прикладывай ОБА файла к одному чату."
+    }
+  ]
+}

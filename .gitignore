@@ -40,3 +40,13 @@ build_all.log
 
 # Сгенерированные отчёты (python report/architect_report.py ...)
 results/architect_report.html
+
+# Реальная выписка (не коммитится, лежит локально)
+ground_truth/vision_docs/STMT-TB-1.pdf
+
+# Vision-bench артефакты прогонов (PNG страниц, ~300МБ на прогон;
+# воспроизводятся: python -m vision_bench.runner)
+vision_bench/results/
+
+# Эволюционные отчёты (python tools/build_evolution_report.py)
+results/evolution_report.html
